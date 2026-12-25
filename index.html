@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Weather">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png">
+<!-- Written in plain ES5 with no libraries so that old versions of iOS can run it. -->
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+html, body { height: 100%; background: #000; overflow: hidden; }
+body { color: #d9d3c7; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 1.4rem; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
+button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appearance: none; }
+.off { display: none !important; }
+
+#frame { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transition: opacity 2s; }
+@supports (padding: env(safe-area-inset-top)) {
+  #frame { top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
+}
+/* Dark all day, then warmer and dimmer from sunset to sunrise, and faint from 10 PM to 6 AM. */
+#frame.night { opacity: .7; }
+#frame.late { opacity: .42; }
+.night #main, .late #main { color: #e0b98a; }
+.night #icon, .late #icon, .night .day svg, .late .day svg { opacity: .7; }
+.night #spark, .late #spark { opacity: .6; }
+.night #trend, .late #trend { color: #e0b98a; }
+#main { height: 100%; display: flex; flex-direction: column; padding: 1.6rem 2rem 1rem; }
+#now, #more { display: flex; flex-direction: column; min-width: 0; }
+#more { flex: 1; justify-content: space-between; margin-top: 1.6rem; }
+
+#top { display: flex; justify-content: space-between; align-items: baseline; }
+#clock { font-size: 3.4rem; font-weight: 300; letter-spacing: -.05rem; }
+#clock small { font-size: 1.5rem; font-weight: 400; margin-left: .4rem; }
+#date { color: #a9a59b; font-size: 1.5rem; }
+#hero { display: flex; align-items: center; justify-content: space-between; margin: 1rem 0 .6rem; }
+#temp { font-size: 14rem; line-height: 1; font-weight: 200; letter-spacing: -.6rem; }
+#icon { width: 11rem; height: 11rem; }
+#cond { font-size: 2rem; font-weight: 500; }
+#feels { color: #a9a59b; font-size: 1.5rem; margin-top: .3rem; }
+
+.lab { color: #a9a59b; font-size: 1.3rem; }
+.val { font-size: 3.6rem; font-weight: 300; white-space: nowrap; }
+.val small { font-size: 1.4rem; font-weight: 400; color: #a9a59b; margin-left: .3rem; }
+.sub { color: #a9a59b; font-size: 1.3rem; }
+#air { display: flex; border-top: 1px solid #2c2a26; padding-top: 1rem; }
+#hum { width: 34%; }
+#press { flex: 1; position: relative; }
+#trend { color: #d9d3c7; }
+#spark { position: absolute; right: 0; top: .2rem; width: 9.6rem; height: 5.3rem; }
+
+#sun { display: flex; align-items: flex-end; border-top: 1px solid #2c2a26; padding-top: 1rem; }
+#sun .end { width: 8.6rem; }
+#sun .end:last-child { text-align: right; }
+#sun .t { font-size: 2rem; font-weight: 400; white-space: nowrap; }
+#arc { flex: 1; height: 7.6rem; margin: 0 .6rem; }
+
+#days { display: flex; border-top: 1px solid #2c2a26; padding-top: 1rem; }
+.day { flex: 1; text-align: center; }
+.day svg { width: 4rem; height: 4rem; display: block; margin: .3rem auto; }
+.day b { font-weight: 500; font-size: 1.8rem; display: block; }
+.day i { font-style: normal; color: #a9a59b; font-size: 1.5rem; display: block; }
+#foot { display: flex; justify-content: space-between; color: #8b877e; font-size: 1.1rem; margin-top: .8rem; }
+#place { background: none; border: 0; color: #a9a59b; padding: .8rem 1rem .8rem 0; margin: -.8rem 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status.bad { color: #ffb84d; }
+
+.wide #main { flex-direction: row; }
+.wide #now { width: 42%; padding-right: 2.4rem; justify-content: space-between; }
+.wide #temp { font-size: 10.6rem; }
+.wide #icon { width: 8rem; height: 8rem; }
+.wide #more { border-left: 1px solid #2c2a26; padding-left: 2.4rem; }
+.wide #more { margin-top: 0; }
+.wide #air { border-top: 0; padding-top: 0; }
+.wide .val { font-size: 3rem; }
+.wide #spark { width: 8.4rem; height: 4.6rem; }
+.wide #arc { height: 5.6rem; }
+.wide .day svg { width: 3.2rem; height: 3.2rem; }
+
+#setup { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; padding: 2.4rem 2rem; overflow: auto; -webkit-overflow-scrolling: touch; }
+@supports (padding: env(safe-area-inset-top)) { #setup { padding-top: calc(2.4rem + env(safe-area-inset-top)); padding-left: calc(2rem + env(safe-area-inset-left)); padding-right: calc(2rem + env(safe-area-inset-right)); } }
+#setup h1 { font-size: 2.4rem; font-weight: 500; margin-bottom: 1.4rem; }
+#setup form { display: flex; }
+#q { flex: 1; min-width: 0; font-size: 16px; padding: 1.1rem; background: #1a1916; border: 1px solid #55524a; -webkit-user-select: text; user-select: text; }
+.btn { background: #d9d3c7; color: #000; border: 0; padding: 1.1rem 1.6rem; font-weight: 500; font-size: 1.5rem; }
+.alt { background: none; color: #d9d3c7; border: 1px solid #55524a; margin: 1.2rem 1rem 0 0; }
+#hits button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #2c2a26; padding: 1.3rem 0; font-size: 1.6rem; }
+#msg { color: #a9a59b; margin-top: 1.2rem; min-height: 2rem; }
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="main" class="off">
+    <div id="now">
+      <div id="top"><div id="clock"></div><div id="date"></div></div>
+      <div id="hero"><div id="temp"></div><div id="icon"></div></div>
+      <div><div id="cond"></div><div id="feels"></div></div>
+    </div>
+    <div id="more">
+      <div id="air">
+        <div id="hum"><div class="lab">Humidity</div><div class="val" id="humv"></div><div class="sub" id="dew"></div></div>
+        <div id="press"><div class="lab">Pressure</div><div class="val" id="pv"></div><div class="sub" id="trend"></div><div id="spark"></div></div>
+      </div>
+      <div id="sun">
+        <div class="end"><div class="lab">Sunrise</div><div class="t" id="rise"></div></div>
+        <div id="arc"></div>
+        <div class="end"><div class="lab">Sunset</div><div class="t" id="set"></div></div>
+      </div>
+      <div>
+        <div id="days"></div>
+        <div id="foot"><button id="place" type="button"></button><span id="status"></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+<div id="setup" class="off">
+  <h1>Where is this display?</h1>
+  <form id="f" action="#"><input id="q" type="text" placeholder="City or ZIP code" autocomplete="off" autocorrect="off" aria-label="City or ZIP code"><button class="btn" type="submit">Find</button></form>
+  <div id="msg"></div>
+  <div id="hits"></div>
+  <button class="btn alt" id="unit" type="button"></button><button class="btn alt off" id="close" type="button">Back to weather</button>
+</div>
+<script>
+(function () {
+  'use strict';
+  var REFRESH = 15 * 60000, RETRY = 60000, STALE = 60 * 60000;
+  var $ = function (id) { return document.getElementById(id); };
+  var place = load('wx.place'), metric = load('wx.metric') === true, data = null, timer = null, seq = 0;
+
+  function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
+  function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function txt(id, s) { var e = $(id); if (e.textContent !== s) e.textContent = s; }
+  function show(id, on) { $(id).className = $(id).className.replace(/\s*\boff\b/g, '') + (on ? '' : ' off'); }
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function num(v) { return typeof v === 'number' && isFinite(v); }
+
+  // All times are shown in the time zone of the place, whatever the phone is set to.
+  function local(sec) {
+    var off = data ? data.utc_offset_seconds : -new Date().getTimezoneOffset() * 60;
+    return new Date((sec + off) * 1000);
+  }
+  function hm(sec) { var d = local(sec), h = d.getUTCHours(); return { t: (h % 12 || 12) + ':' + two(d.getUTCMinutes()), ap: h < 12 ? 'AM' : 'PM' }; }
+  function time(sec) { if (!num(sec)) return '--'; var x = hm(sec); return x.t + ' ' + x.ap; }
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function key(sec) { return local(sec).toISOString().slice(0, 10); }
+
+  function deg(c) { return num(c) ? Math.round(metric ? c : c * 9 / 5 + 32) + '°' : '--'; }
+
+  function sky(c) {
+    if (c === 0) return ['Clear', 'sun'];
+    if (c === 1) return ['Mostly clear', 'part'];
+    if (c === 2) return ['Partly cloudy', 'part'];
+    if (c === 3) return ['Overcast', 'cloud'];
+    if (c === 45 || c === 48) return ['Fog', 'fog'];
+    if (c === 56 || c === 57 || c === 66 || c === 67) return ['Freezing rain', 'rain'];
+    if (c >= 51 && c <= 55) return ['Drizzle', 'rain'];
+    if (c >= 61 && c <= 65) return [c === 61 ? 'Light rain' : c === 65 ? 'Heavy rain' : 'Rain', 'rain'];
+    if ((c >= 71 && c <= 77) || c === 85 || c === 86) return ['Snow', 'snow'];
+    if (c >= 80 && c <= 82) return ['Showers', 'rain'];
+    if (c >= 95) return ['Thunderstorm', 'bolt'];
+    return ['', 'cloud'];
+  }
+  function svg(box, body) { return '<svg viewBox="' + box + '" width="100%" height="100%" aria-hidden="true">' + body + '</svg>'; }
+  function icon(kind, night) {
+    var gold = '#ffc64a', grey = '#c9cdd2', blue = '#6db3f2', s = '', i, a;
+    function sun(x, y, r) {
+      if (night) return '<path d="M' + x + ' ' + (y - r) + 'A' + r + ' ' + r + ' 0 1 0 ' + (x + r) + ' ' + y + 'A' + r * .8 + ' ' + r * .8 + ' 0 0 1 ' + x + ' ' + (y - r) + 'z" fill="#e8e3d0"/>';
+      var o = '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + gold + '"/>';
+      for (i = 0; i < 8; i++) {
+        a = i * Math.PI / 4;
+        o += '<path d="M' + (x + Math.cos(a) * r * 1.4) + ' ' + (y + Math.sin(a) * r * 1.4) + 'L' + (x + Math.cos(a) * r * 1.8) + ' ' + (y + Math.sin(a) * r * 1.8) + '" stroke="' + gold + '" stroke-width="3.5" stroke-linecap="round"/>';
+      }
+      return o;
+    }
+    var cloud = '<path d="M20 46a11 11 0 0 1 1-22 15 15 0 0 1 28.500 3.500A9.500 9.500 0 0 1 48 46z" fill="' + grey + '" stroke="#000" stroke-width="2"/>';
+    function drops(color, round) {
+      var o = '';
+      for (i = 0; i < 3; i++) o += round ? '<circle cx="' + (22 + i * 11) + '" cy="' + (i === 1 ? 58 : 53) + '" r="2.600" fill="#fff"/>'
+        : '<path d="M' + (24 + i * 11) + ' 50l-4 9" stroke="' + color + '" stroke-width="3.500" stroke-linecap="round"/>';
+      return o;
+    }
+    if (kind === 'sun') s = sun(32, 32, 14);
+    else if (kind === 'part') s = (night ? sun(46, 17, 13) : sun(42, 22, 10)) + cloud;
+    else if (kind === 'cloud') s = cloud;
+    else if (kind === 'rain') s = cloud + drops(blue);
+    else if (kind === 'snow') s = cloud + drops('', true);
+    else if (kind === 'bolt') s = cloud + '<path d="M36 42l-9 12h7l-3 9 10-13h-7l4-8z" fill="' + gold + '"/>';
+    else for (i = 0; i < 4; i++) s += '<path d="M' + (i % 2 ? 16 : 10) + ' ' + (20 + i * 9) + 'h38" stroke="' + grey + '" stroke-width="4" stroke-linecap="round"/>';
+    return svg('0 0 64 64', s);
+  }
+
+  function url() {
+    return 'https://api.open-meteo.com/v1/forecast?latitude=' + place.lat + '&longitude=' + place.lon +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,weather_code,is_day,pressure_msl' +
+      '&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max' +
+      '&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=6';
+  }
+  function get(u, ok, fail) {
+    var x = new XMLHttpRequest(), done = false;
+    function bad() { if (!done) { done = true; fail(); } }
+    x.open('GET', u, true);
+    x.timeout = 20000;
+    x.onload = function () {
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (done) return;
+      if (x.status !== 200 || !j) return bad();
+      done = true; ok(j);
+    };
+    x.onerror = x.ontimeout = x.onabort = bad;
+    x.send();
+  }
+  function refresh() {
+    clearTimeout(timer);
+    if (!place) return;
+    var mine = ++seq;
+    timer = setTimeout(refresh, REFRESH);
+    get(url(), function (j) {
+      if (mine !== seq) return;
+      if (!j.current || !j.daily || !j.hourly) return retry();
+      j.fetched = Date.now();
+      data = j; save('wx.data', { id: place.lat + ',' + place.lon, d: j });
+      draw();
+    }, function () { if (mine === seq) retry(); });
+  }
+  function retry() { clearTimeout(timer); timer = setTimeout(refresh, RETRY); if (data) tick(); else { show('main', true); txt('status', 'No connection, retrying'); $('status').className = 'bad'; } }
+
+  function pressure() {
+    var c = data.current, h = data.hourly, pts = [], i, then = null, t = c.time;
+    for (i = 0; i < h.time.length; i++) if (h.time[i] >= t - 86400 && h.time[i] < t && num(h.pressure_msl[i])) {
+      pts.push([h.time[i], h.pressure_msl[i]]);
+      if (h.time[i] <= t - 3 * 3600) then = h.pressure_msl[i];
+    }
+    var p = c.pressure_msl;
+    if (!num(p)) { txt('pv', '--'); txt('trend', ''); $('spark').innerHTML = ''; return; }
+    pts.push([t, p]);
+    $('pv').innerHTML = (metric ? Math.round(p) + '<small>hPa' : (p * 0.0295300).toFixed(2) + '<small>inHg') + '</small>';
+    var d = then === null ? 0 : p - then, a = Math.abs(d);
+    txt('trend', then === null ? '' : a < 1 ? '→ Steady' : (d > 0 ? '↑ Rising' : '↓ Falling') + (a >= 3.5 ? ' fast' : ''));
+    // Never zoom in past 6 hPa, so that a calm day looks calm.
+    var lo = p, hi = p;
+    for (i = 0; i < pts.length; i++) { lo = Math.min(lo, pts[i][1]); hi = Math.max(hi, pts[i][1]); }
+    var mid = (lo + hi) / 2, span = Math.max(hi - lo, 6), path = '', x, y;
+    for (i = 0; i < pts.length; i++) {
+      x = 2 + 74 * (1 - (t - pts[i][0]) / 86400); y = 23 - (pts[i][1] - mid) / span * 34;
+      path += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    $('spark').innerHTML = svg('0 0 84 46', '<path d="' + path + '" fill="none" stroke="#6db3f2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + x + '" cy="' + y + '" r="4" fill="#6db3f2"/>');
+  }
+
+  function today() {
+    var k = key(Date.now() / 1000), t = data.daily.time, i;
+    for (i = 0; i < t.length; i++) if (key(t[i]) === k) return i;
+    return -1;
+  }
+  function draw() {
+    var c = data.current, D = data.daily, n = today(), s = sky(c.weather_code), i, html = '';
+    show('main', true);
+    txt('temp', deg(c.temperature_2m));
+    $('icon').innerHTML = icon(s[1], c.is_day === 0);
+    txt('cond', s[0]);
+    txt('feels', 'Feels ' + deg(c.apparent_temperature) + (n < 0 ? '' : ' · High ' + deg(D.temperature_2m_max[n]) + ' · Low ' + deg(D.temperature_2m_min[n])));
+    $('humv').innerHTML = num(c.relative_humidity_2m) ? Math.round(c.relative_humidity_2m) + '<small>%</small>' : '--';
+    txt('dew', 'Dew point ' + deg(c.dew_point_2m));
+    pressure();
+    txt('rise', n < 0 ? '--' : time(D.sunrise[n])); txt('set', n < 0 ? '--' : time(D.sunset[n]));
+    for (i = n + 1; n >= 0 && i < D.time.length && i <= n + 5; i++) {
+      var r = D.precipitation_probability_max[i];
+      html += '<div class="day"><span class="lab">' + DAYS[local(D.time[i] + 43200).getUTCDay()] + '</span>' + icon(sky(D.weather_code[i])[1], false) +
+        '<b>' + deg(D.temperature_2m_max[i]) + '</b><i>' + deg(D.temperature_2m_min[i]) + '</i><span class="sub">' + (num(r) ? Math.round(r) + '% ' + (sky(D.weather_code[i])[1] === 'snow' ? 'snow' : 'rain') : '') + '</span></div>';
+    }
+    $('days').innerHTML = html;
+    tick();
+  }
+  function arc(now) {
+    var n = today(), r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n], f, x, y, b;
+    b = '<path d="M4 46Q70 -26 136 46" fill="none" stroke="#55524a" stroke-width="2"/><path d="M0 46h140" stroke="#2c2a26" stroke-width="1"/>';
+    if (num(r) && num(s) && s > r && now >= r && now <= s) {
+      f = (now - r) / (s - r); x = 4 + 132 * f; y = 46 - 144 * f * (1 - f);
+      b += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="#ffc64a"/>';
+    }
+    else if (n >= 0) {
+      // After dark the moon crosses the same arc, from sunset to the next sunrise.
+      var from = now > s ? s : n > 0 ? data.daily.sunset[n - 1] : null, to = now > s ? data.daily.sunrise[n + 1] : r;
+      if (num(from) && num(to) && to > from) {
+        f = Math.max(0, Math.min(1, (now - from) / (to - from))); x = 4 + 132 * f; y = 46 - 144 * f * (1 - f);
+        [[34, 8, 1], [52, 30, .8], [70, 2, .8], [86, 26, 1.1], [108, 6, .9], [66, 36, .7], [100, 38, .7]].forEach(function (p) {
+          b += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '" fill="#e8e3d0" opacity=".7"/>';
+        });
+        b += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="#e8e3d0"/><circle cx="' + (x + 3).toFixed(1) + '" cy="' + (y - 2).toFixed(1) + '" r="5" fill="#000"/>';
+      }
+    }
+    $('arc').innerHTML = svg('0 -2 140 56', b);
+  }
+  function isNight(now, h) {
+    var n = data ? today() : -1, r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n];
+    return num(r) && num(s) ? now < r || now > s : h >= 18 || h < 7;
+  }
+  var lastDay = '';
+  function tick() {
+    var now = Date.now() / 1000, x = hm(now), d = local(now), h = d.getUTCHours();
+    if ($('clock').getAttribute('data-t') !== x.t + x.ap) {
+      $('clock').setAttribute('data-t', x.t + x.ap);
+      $('clock').innerHTML = x.t + '<small>' + x.ap + '</small>';
+      txt('date', DAYS[d.getUTCDay()] + ', ' + MON[d.getUTCMonth()] + ' ' + d.getUTCDate());
+      // Move the picture a few pixels each minute so that nothing burns into the screen.
+      var m = Math.floor(now / 60), dx = [0, 2, 4, 2, 0, -2, -4, -2][m % 8], dy = [0, 2, 3, 2, 0, -2, -3, -2][Math.floor(m / 8) % 8];
+      $('main').style.webkitTransform = $('main').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      $('frame').className = h >= 22 || h < 6 ? 'late' : isNight(now, h) ? 'night' : '';
+      if (data) arc(now);
+    }
+    if (place) txt('place', place.name);
+    if (!data) return;
+    var k = key(now); if (lastDay !== k) { lastDay = k; draw(); return; }
+    var old = Date.now() - data.fetched > STALE;
+    txt('status', old ? 'Offline since ' + time(data.fetched / 1000) : 'Open-Meteo · ' + time(data.fetched / 1000));
+    $('status').className = old ? 'bad' : '';
+  }
+
+  // Everything is sized in rem. One rem is 10px on a 375 x 667 screen.
+  function fit() {
+    var w = $('frame').clientWidth, h = $('frame').clientHeight, wide = w > h;
+    document.body.className = wide ? 'wide' : '';
+    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : 375), h / (wide ? 375 : 667)) + 'px';
+  }
+
+  var lock = null;
+  function awake() {
+    if (!navigator.wakeLock || document.hidden || lock) return;
+    navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
+  }
+
+  function choose(p) { place = p; save('wx.place', p); data = null; show('setup', false); txt('status', 'Loading'); $('status').className = ''; show('main', true); $('q').blur(); refresh(); tick(); }
+  function setup() { show('setup', true); show('close', !!place); $('hits').innerHTML = ''; txt('msg', ''); unitLabel(); }
+  function unitLabel() { txt('unit', metric ? 'Use °F and inHg' : 'Use °C and hPa'); }
+  $('f').onsubmit = function (e) {
+    e.preventDefault();
+    var q = $('q').value.replace(/^\s+|\s+$/g, ''); if (!q) return;
+    $('hits').innerHTML = ''; txt('msg', 'Searching');
+    get('https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=' + encodeURIComponent(q), function (j) {
+      var r = j.results || []; txt('msg', r.length ? 'Pick your town:' : 'Nothing found. Try the city name on its own.');
+      r.forEach(function (p) {
+        var b = document.createElement('button'); b.type = 'button';
+        b.textContent = [p.name, p.admin1, p.country].filter(Boolean).join(', ');
+        b.onclick = function () { choose({ lat: p.latitude, lon: p.longitude, name: p.name }); };
+        $('hits').appendChild(b);
+      });
+    }, function () { txt('msg', 'Could not search. Check the Wi-Fi and try again.'); });
+  };
+  $('unit').onclick = function () { metric = !metric; save('wx.metric', metric); unitLabel(); if (data) draw(); };
+  $('close').onclick = function () { show('setup', false); $('q').blur(); };
+  $('place').onclick = setup;
+
+  // A link such as ?lat=34.05&lon=-118.24&name=Los%20Angeles sets the place without typing.
+  var q = {};
+  location.search.slice(1).split('&').forEach(function (s) { var i = s.indexOf('='); if (i > 0) try { q[s.slice(0, i)] = decodeURIComponent(s.slice(i + 1).replace(/\+/g, ' ')); } catch (e) {} });
+  if (!place && q.lat && q.lon && isFinite(q.lat) && isFinite(q.lon)) { place = { lat: +q.lat, lon: +q.lon, name: q.name || 'Home' }; save('wx.place', place); }
+
+  fit();
+  window.addEventListener('resize', fit);
+  window.addEventListener('orientationchange', function () { setTimeout(fit, 300); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { awake(); refresh(); } });
+  document.addEventListener('touchend', awake);
+  window.addEventListener('online', refresh);
+  awake();
+  if (place) {
+    var c = load('wx.data');
+    if (c && c.id === place.lat + ',' + place.lon) { data = c.d; draw(); }
+    tick(); refresh();
+  } else setup();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
