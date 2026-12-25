@@ -13,115 +13,115 @@
 <link rel="apple-touch-icon" href="icon.png">
 <!-- Written in plain ES5 with no libraries so that old versions of iOS can run it. -->
 <style>
+/* A ship's barometer lit for the night watch: amber on black, no white and no blue. */
+:root { --ink: #cd924d; --soft: #a27440; --faint: #4a3520; --line: #2b1f13; --hot: #e3a558; }
+.night { --ink: #c98d48; --soft: #916536; }
+.late { --ink: #b8703a; --soft: #87512a; --hot: #cf8445; --faint: #41281a; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; background: #000; overflow: hidden; }
-body { color: #d9d3c7; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 1.4rem; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
+body { color: #dc9f55; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 1.4rem; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
+button:focus, input:focus { outline: 1px solid #cd924d; }
 button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appearance: none; }
 .off { display: none !important; }
 
-#frame { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transition: opacity 2s; }
+#frame { position: absolute; top: 0; right: 0; bottom: 0; left: 0; color: var(--ink); transition: opacity 2s; }
 @supports (padding: env(safe-area-inset-top)) {
   #frame { top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
 }
-/* Dark all day, then warmer and dimmer from sunset to sunrise, and faint from 10 PM to 6 AM. */
-#frame.night { opacity: .7; }
-#frame.late { opacity: .42; }
-.night #main, .late #main { color: #e0b98a; }
-.night #icon, .late #icon, .night .day svg, .late .day svg { opacity: .7; }
-.night #spark, .late #spark { opacity: .6; }
-.night #trend, .late #trend { color: #e0b98a; }
-#main { height: 100%; display: flex; flex-direction: column; padding: 1.6rem 2rem 1rem; }
-#now, #more { display: flex; flex-direction: column; min-width: 0; }
-#more { flex: 1; justify-content: space-between; margin-top: 1.6rem; }
+#frame.night { opacity: .9; }
+#frame.late { opacity: .75; }
+#main { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 1.2rem 2rem .8rem; }
 
-#top { display: flex; justify-content: space-between; align-items: baseline; }
-#clock { font-size: 3.4rem; font-weight: 300; letter-spacing: -.05rem; }
-#clock small { font-size: 1.5rem; font-weight: 400; margin-left: .4rem; }
-#date { color: #a9a59b; font-size: 1.5rem; }
-#hero { display: flex; align-items: center; justify-content: space-between; margin: 1rem 0 .6rem; }
-#temp { font-size: 14rem; line-height: 1; font-weight: 200; letter-spacing: -.6rem; }
-#icon { width: 11rem; height: 11rem; }
-#cond { font-size: 2rem; font-weight: 500; }
-#feels { color: #a9a59b; font-size: 1.5rem; margin-top: .3rem; }
+#top { display: flex; justify-content: space-between; align-items: baseline; color: var(--soft); font-size: 1.6rem; }
+#clock { font-size: 2.2rem; }
+#clock small { font-size: 1.3rem; margin-left: .3rem; }
+#cond { font-size: 4.8rem; line-height: 1.1; font-weight: 300; letter-spacing: -.1rem; margin-top: .8rem; color: var(--hot); }
+#temp { font-size: 2.6rem; line-height: 1.3; }
+#next { color: var(--soft); font-size: 1.6rem; margin-top: .2rem; }
 
-.lab { color: #a9a59b; font-size: 1.3rem; }
-.val { font-size: 3.6rem; font-weight: 300; white-space: nowrap; }
-.val small { font-size: 1.4rem; font-weight: 400; color: #a9a59b; margin-left: .3rem; }
-.sub { color: #a9a59b; font-size: 1.3rem; }
-#air { display: flex; border-top: 1px solid #2c2a26; padding-top: 1rem; }
-#hum { width: 34%; }
-#press { flex: 1; position: relative; }
-#trend { color: #d9d3c7; }
-#spark { position: absolute; right: 0; top: .2rem; width: 9.6rem; height: 5.3rem; }
+#dial { position: relative; width: 33.5rem; height: 33.5rem; margin: .4rem auto; flex: none; }
+#dial svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+#dial text { fill: var(--soft); font-size: 12px; }
+#dial .word { fill: var(--soft); font-size: 13px; letter-spacing: 1.5px; }
+#dial .on { fill: var(--hot); font-weight: 600; }
+#dial .big { fill: var(--ink); font-size: 17px; }
 
-#sun { display: flex; align-items: flex-end; border-top: 1px solid #2c2a26; padding-top: 1rem; }
-#sun .end { width: 8.6rem; }
-#sun .end:last-child { text-align: right; }
-#sun .t { font-size: 2rem; font-weight: 400; white-space: nowrap; }
-#arc { flex: 1; height: 7.6rem; margin: 0 .6rem; }
+/* The glass in the middle shows the sky outside. */
+#glass { position: absolute; left: 24%; top: 24%; width: 52%; height: 52%; border-radius: 50%; overflow: hidden; background: #0b0704; -webkit-transform: translateZ(0); transform: translateZ(0); }
+#glass div { position: absolute; }
+#glass .sea { left: 0; right: 0; bottom: 0; height: 41%; background: #120b06; border-top: 1px solid #4a3520; }
+#glass .orb { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; border-radius: 50%; background: #c98a3e; }
+#glass .moon { background: none; box-shadow: inset -.6rem .2rem 0 0 #b98a52; }
+#glass .star { width: 2px; height: 2px; border-radius: 50%; background: #c99a5c; animation: twinkle 7s ease-in-out infinite; }
+#glass .cloud { width: 7rem; height: 2.2rem; border-radius: 2rem; background: #4b3419; animation: drift 70s linear infinite; }
+#glass .cloud:before { content: ""; position: absolute; left: 1.5rem; top: -1.4rem; width: 3.2rem; height: 3rem; border-radius: 50%; background: inherit; }
+#glass .cloud:after { content: ""; position: absolute; left: 3.6rem; top: -.7rem; width: 2.2rem; height: 2rem; border-radius: 50%; background: inherit; }
+#glass .fall { left: -20%; right: -20%; top: -60%; height: 200%; }
+#glass .rain { background-image: linear-gradient(to bottom, transparent 55%, #9c6d38 55%); background-size: 1.3rem 2.4rem; -webkit-mask-image: repeating-linear-gradient(to right, #000 0, #000 1px, transparent 1px, transparent 1.3rem); mask-image: repeating-linear-gradient(to right, #000 0, #000 1px, transparent 1px, transparent 1.3rem); animation: pour 1.3s linear infinite; }
+#glass .far { opacity: .45; margin-left: .6rem; margin-top: 1.1rem; animation-duration: 2.1s; }
+#glass .snow { background-image: radial-gradient(circle, #b98a52 1.5px, transparent 2px), radial-gradient(circle, #8a6236 1px, transparent 2px); background-size: 2.4rem 2.4rem; background-position: 0 0, 1.2rem 1.2rem; animation: fall 9s linear infinite; }
+#glass .fog { left: -10%; right: -10%; height: 1.1rem; border-radius: 1rem; background: #4b3419; opacity: .75; animation: sway 24s ease-in-out infinite alternate; }
+@keyframes twinkle { 50% { opacity: .25; } }
+@keyframes drift { from { transform: translateX(-9rem); } to { transform: translateX(20rem); } }
+@keyframes fall { to { transform: translateY(2.4rem); } }
+@keyframes pour { from { transform: rotate(12deg) translateY(0); } to { transform: rotate(12deg) translateY(2.4rem); } }
+@keyframes sway { from { transform: translateX(-1.5rem); } to { transform: translateX(1.5rem); } }
+@media (prefers-reduced-motion: reduce) { #glass div { animation: none !important; } }
 
-#days { display: flex; border-top: 1px solid #2c2a26; padding-top: 1rem; }
-.day { flex: 1; text-align: center; }
-.day svg { width: 4rem; height: 4rem; display: block; margin: .3rem auto; }
-.day b { font-weight: 500; font-size: 1.8rem; display: block; }
-.day i { font-style: normal; color: #a9a59b; font-size: 1.5rem; display: block; }
-#foot { display: flex; justify-content: space-between; color: #8b877e; font-size: 1.1rem; margin-top: .8rem; }
-#place { background: none; border: 0; color: #a9a59b; padding: .8rem 1rem .8rem 0; margin: -.8rem 0; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#status.bad { color: #ffb84d; }
+#sun { display: flex; align-items: center; color: var(--soft); font-size: 1.5rem; }
+#sun span { white-space: nowrap; }
+#track { position: relative; flex: 1; height: 1px; margin: 0 1.2rem; background: var(--faint); }
+#track i { position: absolute; top: -.4rem; width: .8rem; height: .8rem; margin-left: -.4rem; border-radius: 50%; background: var(--ink); }
+#days { display: flex; border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .9rem; }
+.day { flex: 1; text-align: center; color: var(--soft); font-size: 1.3rem; }
+.day svg { width: 3rem; height: 3rem; display: block; margin: .1rem auto; }
+.day b { font-weight: 500; font-size: 1.7rem; color: var(--ink); margin-right: .4rem; }
+.day span { display: block; font-size: 1.2rem; min-height: 1.5rem; }
+#foot { display: flex; justify-content: space-between; color: var(--soft); font-size: 1.1rem; margin-top: .6rem; }
+#place { background: none; border: 0; padding: .8rem 1rem .8rem 0; margin: -.8rem 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#status.bad { color: #d8683a; }
 
-.wide #main { flex-direction: row; }
-.wide #now { width: 42%; padding-right: 2.4rem; justify-content: space-between; }
-.wide #temp { font-size: 10.6rem; }
-.wide #icon { width: 8rem; height: 8rem; }
-.wide #more { border-left: 1px solid #2c2a26; padding-left: 2.4rem; }
-.wide #more { margin-top: 0; }
-.wide #air { border-top: 0; padding-top: 0; }
-.wide .val { font-size: 3rem; }
-.wide #spark { width: 8.4rem; height: 4.6rem; }
-.wide #arc { height: 5.6rem; }
-.wide .day svg { width: 3.2rem; height: 3.2rem; }
+.wide #main { padding-right: 36rem; }
+.wide #dial { position: absolute; right: 1rem; top: 50%; margin: -16.75rem 0 0; }
+.wide #cond { font-size: 3.9rem; }
 
 #setup { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; padding: 2.4rem 2rem; overflow: auto; -webkit-overflow-scrolling: touch; }
 @supports (padding: env(safe-area-inset-top)) { #setup { padding-top: calc(2.4rem + env(safe-area-inset-top)); padding-left: calc(2rem + env(safe-area-inset-left)); padding-right: calc(2rem + env(safe-area-inset-right)); } }
 #setup h1 { font-size: 2.4rem; font-weight: 500; margin-bottom: 1.4rem; }
-#setup form { display: flex; }
-#q { flex: 1; min-width: 0; font-size: 16px; padding: 1.1rem; background: #1a1916; border: 1px solid #55524a; -webkit-user-select: text; user-select: text; }
-.btn { background: #d9d3c7; color: #000; border: 0; padding: 1.1rem 1.6rem; font-weight: 500; font-size: 1.5rem; }
-.alt { background: none; color: #d9d3c7; border: 1px solid #55524a; margin: 1.2rem 1rem 0 0; }
-#hits button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #2c2a26; padding: 1.3rem 0; font-size: 1.6rem; }
-#msg { color: #a9a59b; margin-top: 1.2rem; min-height: 2rem; }
+#setup p { color: #a27440; font-size: 1.4rem; line-height: 1.4; margin: .8rem 0 0; }
+#setup form { display: flex; margin-top: 2.2rem; }
+#q, #el { flex: 1; min-width: 0; font-size: 16px; padding: 1.1rem; background: #140d07; border: 1px solid #6b4b29; -webkit-user-select: text; user-select: text; }
+::-webkit-input-placeholder { color: #a27440; }
+::placeholder { color: #a27440; opacity: 1; }
+.btn { background: #dc9f55; color: #000; border: 0; padding: 1.1rem 1.6rem; font-weight: 500; font-size: 1.5rem; }
+.alt { background: none; color: #dc9f55; border: 1px solid #6b4b29; margin: 2.2rem 1rem 0 0; }
+#hits button { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid #2b1f13; padding: 1.3rem 0; font-size: 1.6rem; }
+#msg { margin-top: 1.2rem; min-height: 2rem; }
 </style>
 </head>
 <body>
 <div id="frame">
   <div id="main" class="off">
-    <div id="now">
+    <div>
       <div id="top"><div id="clock"></div><div id="date"></div></div>
-      <div id="hero"><div id="temp"></div><div id="icon"></div></div>
-      <div><div id="cond"></div><div id="feels"></div></div>
+      <div id="cond"></div><div id="temp"></div><div id="next"></div>
     </div>
-    <div id="more">
-      <div id="air">
-        <div id="hum"><div class="lab">Humidity</div><div class="val" id="humv"></div><div class="sub" id="dew"></div></div>
-        <div id="press"><div class="lab">Pressure</div><div class="val" id="pv"></div><div class="sub" id="trend"></div><div id="spark"></div></div>
-      </div>
-      <div id="sun">
-        <div class="end"><div class="lab">Sunrise</div><div class="t" id="rise"></div></div>
-        <div id="arc"></div>
-        <div class="end"><div class="lab">Sunset</div><div class="t" id="set"></div></div>
-      </div>
-      <div>
-        <div id="days"></div>
-        <div id="foot"><button id="place" type="button"></button><span id="status"></span></div>
-      </div>
+    <div id="dial"><div id="glass"></div><div id="face"></div></div>
+    <div>
+      <div id="sun"><span id="rise"></span><div id="track"></div><span id="set"></span></div>
+      <div id="days"></div>
+      <div id="foot"><button id="place" type="button"></button><span id="status"></span></div>
     </div>
   </div>
 </div>
 <div id="setup" class="off">
   <h1>Where is this display?</h1>
-  <form id="f" action="#"><input id="q" type="text" placeholder="City or ZIP code" autocomplete="off" autocorrect="off" aria-label="City or ZIP code"><button class="btn" type="submit">Find</button></form>
+  <button class="btn" id="here" type="button">Use this phone's exact spot</button>
+  <p>Best in the mountains. The spot is saved only on this phone, and sent only to the weather service, Open-Meteo, to get your weather.</p>
+  <form id="f" action="#"><input id="q" type="text" placeholder="Or a city or ZIP code" autocomplete="off" autocorrect="off" aria-label="City or ZIP code"><button class="btn" type="submit">Find</button></form>
   <div id="msg"></div>
   <div id="hits"></div>
+  <form id="ef" action="#" class="off"><input id="el" type="text" inputmode="numeric" aria-label="Elevation in feet"><button class="btn" type="submit">Set elevation</button></form>
   <button class="btn alt" id="unit" type="button"></button><button class="btn alt off" id="close" type="button">Back to weather</button>
 </div>
 <script>
@@ -166,38 +166,28 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     return ['', 'cloud'];
   }
   function svg(box, body) { return '<svg viewBox="' + box + '" width="100%" height="100%" aria-hidden="true">' + body + '</svg>'; }
-  function icon(kind, night) {
-    var gold = '#ffc64a', grey = '#c9cdd2', blue = '#6db3f2', s = '', i, a;
-    function sun(x, y, r) {
-      if (night) return '<path d="M' + x + ' ' + (y - r) + 'A' + r + ' ' + r + ' 0 1 0 ' + (x + r) + ' ' + y + 'A' + r * .8 + ' ' + r * .8 + ' 0 0 1 ' + x + ' ' + (y - r) + 'z" fill="#e8e3d0"/>';
-      var o = '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + gold + '"/>';
-      for (i = 0; i < 8; i++) {
-        a = i * Math.PI / 4;
-        o += '<path d="M' + (x + Math.cos(a) * r * 1.4) + ' ' + (y + Math.sin(a) * r * 1.4) + 'L' + (x + Math.cos(a) * r * 1.8) + ' ' + (y + Math.sin(a) * r * 1.8) + '" stroke="' + gold + '" stroke-width="3.5" stroke-linecap="round"/>';
-      }
-      return o;
-    }
-    var cloud = '<path d="M20 46a11 11 0 0 1 1-22 15 15 0 0 1 28.500 3.500A9.500 9.500 0 0 1 48 46z" fill="' + grey + '" stroke="#000" stroke-width="2"/>';
-    function drops(color, round) {
-      var o = '';
-      for (i = 0; i < 3; i++) o += round ? '<circle cx="' + (22 + i * 11) + '" cy="' + (i === 1 ? 58 : 53) + '" r="2.600" fill="#fff"/>'
-        : '<path d="M' + (24 + i * 11) + ' 50l-4 9" stroke="' + color + '" stroke-width="3.500" stroke-linecap="round"/>';
-      return o;
-    }
-    if (kind === 'sun') s = sun(32, 32, 14);
-    else if (kind === 'part') s = (night ? sun(46, 17, 13) : sun(42, 22, 10)) + cloud;
-    else if (kind === 'cloud') s = cloud;
-    else if (kind === 'rain') s = cloud + drops(blue);
-    else if (kind === 'snow') s = cloud + drops('', true);
-    else if (kind === 'bolt') s = cloud + '<path d="M36 42l-9 12h7l-3 9 10-13h-7l4-8z" fill="' + gold + '"/>';
-    else for (i = 0; i < 4; i++) s += '<path d="M' + (i % 2 ? 16 : 10) + ' ' + (20 + i * 9) + 'h38" stroke="' + grey + '" stroke-width="4" stroke-linecap="round"/>';
-    return svg('0 0 64 64', s);
+  // Forecast icons are line drawings in one colour.
+  function icon(kind) {
+    var s = '', i, a, line = function (d) { return '<path d="' + d + '"/>'; };
+    var cloud = line('M20 44a10 10 0 0 1 1-20 14 14 0 0 1 27 3A9 9 0 0 1 48 44z');
+    if (kind === 'sun') {
+      s = '<circle cx="32" cy="32" r="11"/>';
+      for (i = 0; i < 8; i++) { a = i * Math.PI / 4; s += line('M' + (32 + 17 * Math.cos(a)) + ' ' + (32 + 17 * Math.sin(a)) + 'L' + (32 + 22 * Math.cos(a)) + ' ' + (32 + 22 * Math.sin(a))); }
+    } else if (kind === 'part') s = cloud + line('M36 13a9 9 0 0 1 15 8M42 4v3M55 8l-2 2M59 20h-3');
+    else if (kind === 'rain') s = cloud + line('M24 50l-3 8M34 50l-3 8M44 50l-3 8');
+    else if (kind === 'snow') s = cloud + line('M23 53v.1M33 57v.1M43 53v.1');
+    else if (kind === 'bolt') s = cloud + line('M36 46l-6 7h6l-5 7');
+    else if (kind === 'fog') s = line('M14 22h36M10 31h36M18 40h36M12 49h32');
+    else s = cloud;
+    return svg('0 0 64 64', '<g fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">' + s + '</g>');
   }
 
+  function spot() { return [place.lat, place.lon, place.elev].join(); }
   function url() {
     return 'https://api.open-meteo.com/v1/forecast?latitude=' + place.lat + '&longitude=' + place.lon +
-      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,dew_point_2m,weather_code,is_day,pressure_msl' +
-      '&hourly=pressure_msl&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max' +
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code,is_day,pressure_msl,wind_speed_10m,wind_gusts_10m' +
+      (num(place.elev) ? '&elevation=' + place.elev : '') +
+      '&hourly=pressure_msl,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max' +
       '&timezone=auto&timeformat=unixtime&past_days=1&forecast_days=6';
   }
   function get(u, ok, fail) {
@@ -224,33 +214,95 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
       if (mine !== seq) return;
       if (!j.current || !j.daily || !j.hourly) return retry();
       j.fetched = Date.now();
-      data = j; save('wx.data', { id: place.lat + ',' + place.lon, d: j });
+      data = j; save('wx.data', { id: spot(), d: j });
       draw();
     }, function () { if (mine === seq) retry(); });
   }
   function retry() { clearTimeout(timer); timer = setTimeout(refresh, RETRY); if (data) tick(); else { show('main', true); txt('status', 'No connection, retrying'); $('status').className = 'bad'; } }
 
-  function pressure() {
-    var c = data.current, h = data.hourly, pts = [], i, then = null, t = c.time;
-    for (i = 0; i < h.time.length; i++) if (h.time[i] >= t - 86400 && h.time[i] < t && num(h.pressure_msl[i])) {
-      pts.push([h.time[i], h.pressure_msl[i]]);
-      if (h.time[i] <= t - 3 * 3600) then = h.pressure_msl[i];
+  function polar(deg, r) { var a = deg * Math.PI / 180; return [(170 + r * Math.sin(a)).toFixed(1), (170 - r * Math.cos(a)).toFixed(1)]; }
+  function tickAt(deg, r1, r2, w, color) { return '<path d="M' + polar(deg, r1) + 'L' + polar(deg, r2) + '" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
+
+  // Barometer. The hand is the pressure now. The fainter "set hand" is where it stood three hours ago,
+  // which is how a ship's officer reads the trend. Pressure is always the sea-level figure, because the
+  // words on the dial mean nothing without that correction. Scale: 28.8 to 30.8 inHg over 240 degrees.
+  var WORDS = [['STORMY', 29.0], ['RAIN', 29.4], ['CHANGE', 29.8], ['FAIR', 30.2], ['VERY DRY', 30.6]];
+  function angle(inhg) { return Math.max(-120, Math.min(120, (inhg - 28.8) / 2 * 240 - 120)); }
+  // Hygrometer, along the bottom of the same dial: 0% at the left, 100% at the right.
+  function damp(rh) { return 180 + 48 - rh * .96; }
+
+  function dial() {
+    var c = data.current, h = data.hourly, p = c.pressure_msl, rh = c.relative_humidity_2m, then = null, i, a, best, o;
+    for (i = 0; i < h.time.length; i++) if (h.time[i] <= c.time - 3 * 3600 && num(h.pressure_msl[i])) then = h.pressure_msl[i];
+    var now = num(p) ? p * .02953 : null, was = num(then) ? then * .02953 : null;
+    o = '<defs><path id="rim" d="M170 272A102 102 0 0 1 170 68A102 102 0 0 1 170 272"/><path id="low" d="M41 170A129 129 0 0 0 299 170"/></defs>' +
+      '<circle cx="170" cy="170" r="167" fill="none" stroke="var(--faint)" stroke-width="3"/><circle cx="170" cy="170" r="161" fill="none" stroke="var(--line)" stroke-width="1"/>' +
+      '<circle cx="170" cy="170" r="88" fill="none" stroke="var(--faint)" stroke-width="1.5"/>';
+    for (i = 0; i <= 40; i++) { a = -120 + i * 6; o += tickAt(a, i % 10 === 4 ? 143 : i % 2 ? 151 : 148, 156, i % 10 === 4 ? 2.5 : 1, i % 2 ? 'var(--faint)' : 'var(--soft)'); }
+    [29, 29.5, 30, 30.5].forEach(function (v) {
+      var q = polar(angle(v), 131);
+      o += '<text x="' + q[0] + '" y="' + q[1] + '" dy="4" text-anchor="middle">' + (metric ? Math.round(v / .02953) : v) + '</text>';
+    });
+    best = 0; WORDS.forEach(function (w, k) { if (now !== null && Math.abs(w[1] - now) < Math.abs(WORDS[best][1] - now)) best = k; });
+    WORDS.forEach(function (w, k) {
+      o += '<text class="word' + (now !== null && k === best ? ' on' : '') + '" text-anchor="middle"><textPath xlink:href="#rim" startOffset="' + ((angle(w[1]) + 180) / 3.6).toFixed(2) + '%">' + w[0] + '</textPath></text>';
+    });
+    // Humidity scale fills from the dry end.
+    for (i = 0; i <= 20; i++) o += tickAt(damp(i * 5), 146, 156, 3.5, num(rh) && i * 5 <= rh + 2.5 ? 'var(--ink)' : 'var(--line)');
+    var feel = !num(rh) ? -1 : rh < 35 ? 0 : rh < 70 ? 1 : 2;
+    ['DRY', 'HUMIDITY ' + (num(rh) ? Math.round(rh) + '%' : '--'), 'DAMP'].forEach(function (w, k) {
+      o += '<text class="word' + (k !== 1 && k === feel ? ' on' : '') + '" text-anchor="middle"><textPath xlink:href="#low" startOffset="' + [27, 50, 73][k] + '%">' + w + '</textPath></text>';
+    });
+    if (now !== null) {
+      if (was !== null) o += '<g transform="rotate(' + angle(was).toFixed(1) + ' 170 170)"><path d="M170 170V34" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round"/><circle cx="170" cy="31" r="3.5" fill="none" stroke="var(--soft)" stroke-width="1.5"/></g>';
+      o += '<g transform="rotate(' + angle(now).toFixed(1) + ' 170 170)"><path d="M168.500 196L167.500 170L170 18L172.500 170L171.500 196Z" fill="var(--hot)"/><circle cx="170" cy="200" r="5" fill="none" stroke="var(--hot)" stroke-width="2"/></g>' +
+        '<circle cx="170" cy="170" r="6" fill="var(--hot)"/><circle cx="170" cy="170" r="2" fill="#000"/>';
+      var d = then === null ? 0 : p - then, m = Math.abs(d);
+      o += '<text class="big" x="170" y="225" text-anchor="middle">' + (then === null ? '' : m < 1 ? 'Steady' : (d > 0 ? 'Rising' : 'Falling') + (m >= 3.5 ? ' fast' : '')) + '</text>' +
+        '<text x="170" y="242" text-anchor="middle">' + (metric ? Math.round(p) + ' hPa' : now.toFixed(2) + ' in') + '</text>';
     }
-    var p = c.pressure_msl;
-    if (!num(p)) { txt('pv', '--'); txt('trend', ''); $('spark').innerHTML = ''; return; }
-    pts.push([t, p]);
-    $('pv').innerHTML = (metric ? Math.round(p) + '<small>hPa' : (p * 0.0295300).toFixed(2) + '<small>inHg') + '</small>';
-    var d = then === null ? 0 : p - then, a = Math.abs(d);
-    txt('trend', then === null ? '' : a < 1 ? '→ Steady' : (d > 0 ? '↑ Rising' : '↓ Falling') + (a >= 3.5 ? ' fast' : ''));
-    // Never zoom in past 6 hPa, so that a calm day looks calm.
-    var lo = p, hi = p;
-    for (i = 0; i < pts.length; i++) { lo = Math.min(lo, pts[i][1]); hi = Math.max(hi, pts[i][1]); }
-    var mid = (lo + hi) / 2, span = Math.max(hi - lo, 6), path = '', x, y;
-    for (i = 0; i < pts.length; i++) {
-      x = 2 + 74 * (1 - (t - pts[i][0]) / 86400); y = 23 - (pts[i][1] - mid) / span * 34;
-      path += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1);
+    $('face').innerHTML = '<svg viewBox="0 0 340 340" aria-hidden="true">' + o + '</svg>';
+  }
+
+  // The sky in the middle of the dial.
+  function glass(now) {
+    var kind = sky(data.current.weather_code)[1], n = today(), D = data.daily, o = '', i, f = .5;
+    var r = n < 0 ? null : D.sunrise[n], s = n < 0 ? null : D.sunset[n], dark = isNight(now, local(now).getUTCHours());
+    if (num(r) && num(s)) {
+      if (!dark) f = (now - r) / (s - r);
+      else if (now > s) f = (now - s) / ((num(D.sunrise[n + 1]) ? D.sunrise[n + 1] : r + 86400) - s);
+      else f = 1 - (r - now) / (r - (n > 0 && num(D.sunset[n - 1]) ? D.sunset[n - 1] : s - 86400));
     }
-    $('spark').innerHTML = svg('0 0 84 46', '<path d="' + path + '" fill="none" stroke="#6db3f2" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + x + '" cy="' + y + '" r="4" fill="#6db3f2"/>');
+    f = Math.max(0, Math.min(1, f));
+    if (dark && (kind === 'sun' || kind === 'part')) [[22, 26], [36, 13], [47, 34], [61, 11], [73, 27], [84, 41], [14, 44], [57, 47], [33, 45]].forEach(function (q, k) {
+      o += '<div class="star" style="left:' + q[0] + '%;top:' + q[1] + '%;animation-delay:-' + k * 1.7 + 's"></div>';
+    });
+    if (kind === 'sun' || kind === 'part') o += '<div class="orb' + (dark ? ' moon' : '') + '" style="left:' + (12 + 76 * f) + '%;top:' + (54 - 150 * f * (1 - f)) + '%"></div>';
+    if (kind === 'fog') for (i = 0; i < 5; i++) o += '<div class="fog" style="top:' + (14 + i * 14) + '%;left:' + [18, -6, 30, 4, 22][i] + '%;right:' + [-8, 26, 6, 34, 10][i] + '%;opacity:' + [.35, .6, .45, .75, .55][i] + ';animation-delay:-' + i * 9 + 's"></div>';
+    var sea = '<div class="sea"></div>';
+    if (kind !== 'sun' && kind !== 'fog') for (i = 0; i < (kind === 'part' ? 2 : 5); i++) o += '<div class="cloud" style="left:0;top:' + [24, 38, 18, 32, 43][i] + '%;animation-delay:-' + [20, 48, 34, 6, 62][i] + 's"></div>';
+    if (kind === 'rain' || kind === 'bolt') o += '<div class="fall rain"></div><div class="fall rain far"></div>';
+    if (kind === 'snow') o += '<div class="fall snow"></div>';
+    o = kind === 'fog' ? sea + o : o + sea;
+    if ($('glass').getAttribute('data-k') !== o) { $('glass').setAttribute('data-k', o); $('glass').innerHTML = o; }
+  }
+
+  function feel(c) {
+    var f = c * 9 / 5 + 32;
+    return f < 33 ? 'freezing' : f < 46 ? 'cold' : f < 60 ? 'cool' : f < 72 ? 'mild' : f < 84 ? 'warm' : 'hot';
+  }
+  function wet(c) { return c >= 51; }
+  // One line on what happens next, from the hourly forecast.
+  function next() {
+    var h = data.hourly, t = Date.now() / 1000, raining = wet(data.current.weather_code), i, seen = 0, x;
+    if (!h.weather_code) return '';
+    for (i = 0; i < h.time.length; i++) {
+      if (h.time[i] <= t || h.time[i] > t + 18 * 3600) continue;
+      seen++; x = hm(h.time[i]); x = x.t.replace(':00', '') + ' ' + x.ap;
+      if (raining && !wet(h.weather_code[i])) return 'Letting up around ' + x;
+      if (!raining && wet(h.weather_code[i]) && h.precipitation_probability[i] >= 40) return (sky(h.weather_code[i])[1] === 'snow' ? 'Snow' : 'Rain') + ' likely around ' + x;
+    }
+    return seen < 12 ? '' : raining ? 'Continuing for the next 18 hours' : 'No rain expected for 18 hours';
   }
 
   function today() {
@@ -259,43 +311,24 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     return -1;
   }
   function draw() {
-    var c = data.current, D = data.daily, n = today(), s = sky(c.weather_code), i, html = '';
+    var c = data.current, D = data.daily, n = today(), i, html = '', w = c.wind_speed_10m;
     show('main', true);
-    txt('temp', deg(c.temperature_2m));
-    $('icon').innerHTML = icon(s[1], c.is_day === 0);
-    txt('cond', s[0]);
-    txt('feels', 'Feels ' + deg(c.apparent_temperature) + (n < 0 ? '' : ' · High ' + deg(D.temperature_2m_max[n]) + ' · Low ' + deg(D.temperature_2m_min[n])));
-    $('humv').innerHTML = num(c.relative_humidity_2m) ? Math.round(c.relative_humidity_2m) + '<small>%</small>' : '--';
-    txt('dew', 'Dew point ' + deg(c.dew_point_2m));
-    pressure();
-    txt('rise', n < 0 ? '--' : time(D.sunrise[n])); txt('set', n < 0 ? '--' : time(D.sunset[n]));
-    for (i = n + 1; n >= 0 && i < D.time.length && i <= n + 5; i++) {
-      var r = D.precipitation_probability_max[i];
-      html += '<div class="day"><span class="lab">' + DAYS[local(D.time[i] + 43200).getUTCDay()] + '</span>' + icon(sky(D.weather_code[i])[1], false) +
-        '<b>' + deg(D.temperature_2m_max[i]) + '</b><i>' + deg(D.temperature_2m_min[i]) + '</i><span class="sub">' + (num(r) ? Math.round(r) + '% ' + (sky(D.weather_code[i])[1] === 'snow' ? 'snow' : 'rain') : '') + '</span></div>';
+    txt('cond', sky(c.weather_code)[0]);
+    txt('temp', deg(c.temperature_2m) + (num(c.apparent_temperature) ? ', ' + feel(c.apparent_temperature) : '') + (num(w) && w >= 24 ? (w >= 40 ? ' and windy' : ' and breezy') : ''));
+    txt('next', next());
+    dial();
+    txt('rise', 'Sunrise ' + (n < 0 ? '--' : time(D.sunrise[n]))); txt('set', 'Sunset ' + (n < 0 ? '--' : time(D.sunset[n])));
+    for (i = n; n >= 0 && i < D.time.length && i < n + 5; i++) {
+      var r = D.precipitation_probability_max[i], k = sky(D.weather_code[i])[1];
+      html += '<div class="day">' + (i === n ? 'Today' : DAYS[local(D.time[i] + 43200).getUTCDay()]) + icon(k) +
+        '<b>' + deg(D.temperature_2m_max[i]) + '</b>' + deg(D.temperature_2m_min[i]) + '<span>' + (num(r) && r >= 10 ? Math.round(r) + '% ' + (k === 'snow' ? 'snow' : 'rain') : '') + '</span></div>';
     }
     $('days').innerHTML = html;
     tick();
   }
-  function arc(now) {
-    var n = today(), r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n], f, x, y, b;
-    b = '<path d="M4 46Q70 -26 136 46" fill="none" stroke="#55524a" stroke-width="2"/><path d="M0 46h140" stroke="#2c2a26" stroke-width="1"/>';
-    if (num(r) && num(s) && s > r && now >= r && now <= s) {
-      f = (now - r) / (s - r); x = 4 + 132 * f; y = 46 - 144 * f * (1 - f);
-      b += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="#ffc64a"/>';
-    }
-    else if (n >= 0) {
-      // After dark the moon crosses the same arc, from sunset to the next sunrise.
-      var from = now > s ? s : n > 0 ? data.daily.sunset[n - 1] : null, to = now > s ? data.daily.sunrise[n + 1] : r;
-      if (num(from) && num(to) && to > from) {
-        f = Math.max(0, Math.min(1, (now - from) / (to - from))); x = 4 + 132 * f; y = 46 - 144 * f * (1 - f);
-        [[34, 8, 1], [52, 30, .8], [70, 2, .8], [86, 26, 1.1], [108, 6, .9], [66, 36, .7], [100, 38, .7]].forEach(function (p) {
-          b += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + p[2] + '" fill="#e8e3d0" opacity=".7"/>';
-        });
-        b += '<circle cx="' + x.toFixed(1) + '" cy="' + y.toFixed(1) + '" r="6" fill="#e8e3d0"/><circle cx="' + (x + 3).toFixed(1) + '" cy="' + (y - 2).toFixed(1) + '" r="5" fill="#000"/>';
-      }
-    }
-    $('arc').innerHTML = svg('0 -2 140 56', b);
+  function track(now) {
+    var n = today(), r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n];
+    $('track').innerHTML = num(r) && num(s) && now >= r && now <= s ? '<i style="left:' + (100 * (now - r) / (s - r)).toFixed(1) + '%"></i>' : '';
   }
   function isNight(now, h) {
     var n = data ? today() : -1, r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n];
@@ -312,21 +345,22 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
       var m = Math.floor(now / 60), dx = [0, 2, 4, 2, 0, -2, -4, -2][m % 8], dy = [0, 2, 3, 2, 0, -2, -3, -2][Math.floor(m / 8) % 8];
       $('main').style.webkitTransform = $('main').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
       $('frame').className = h >= 22 || h < 6 ? 'late' : isNight(now, h) ? 'night' : '';
-      if (data) arc(now);
+      if (data) { track(now); glass(now); txt('next', next()); }
     }
-    if (place) txt('place', place.name);
+    if (place) txt('place', place.name + (data && num(data.elevation) ? ' · ' + (metric ? Math.round(data.elevation) + ' m' : String(Math.round(data.elevation * 3.28084 / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2') + ' ft') : ''));
     if (!data) return;
     var k = key(now); if (lastDay !== k) { lastDay = k; draw(); return; }
+    if (!$('glass').innerHTML) { track(now); glass(now); }
     var old = Date.now() - data.fetched > STALE;
     txt('status', old ? 'Offline since ' + time(data.fetched / 1000) : 'Open-Meteo · ' + time(data.fetched / 1000));
     $('status').className = old ? 'bad' : '';
   }
 
-  // Everything is sized in rem. One rem is 10px on a 375 x 667 screen.
+  // Everything is sized in rem. One rem is 10px on a 375 x 700 screen.
   function fit() {
     var w = $('frame').clientWidth, h = $('frame').clientHeight, wide = w > h;
     document.body.className = wide ? 'wide' : '';
-    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : 375), h / (wide ? 375 : 667)) + 'px';
+    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : 375), h / (wide ? 350 : 700)) + 'px';
   }
 
   var lock = null;
@@ -335,8 +369,9 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
   }
 
-  function choose(p) { place = p; save('wx.place', p); data = null; show('setup', false); txt('status', 'Loading'); $('status').className = ''; show('main', true); $('q').blur(); refresh(); tick(); }
-  function setup() { show('setup', true); show('close', !!place); $('hits').innerHTML = ''; txt('msg', ''); unitLabel(); }
+  function choose(p) { place = p; save('wx.place', p); data = null; $('glass').innerHTML = $('face').innerHTML = ''; $('glass').removeAttribute('data-k'); show('setup', false); txt('status', 'Loading'); $('status').className = ''; show('main', true); $('q').blur(); refresh(); tick(); }
+  function setup() { show('setup', true); show('close', !!place); $('hits').innerHTML = ''; txt('msg', ''); unitLabel(); elevation(); }
+  function elevation() { show('ef', !!place); $('el').value = ''; $('el').placeholder = 'Elevation in ' + (metric ? 'metres' : 'feet') + (data && num(data.elevation) ? ', now ' + Math.round(metric ? data.elevation : data.elevation * 3.28084) : ''); }
   function unitLabel() { txt('unit', metric ? 'Use °F and inHg' : 'Use °C and hPa'); }
   $('f').onsubmit = function (e) {
     e.preventDefault();
@@ -352,7 +387,24 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
       });
     }, function () { txt('msg', 'Could not search. Check the Wi-Fi and try again.'); });
   };
-  $('unit').onclick = function () { metric = !metric; save('wx.metric', metric); unitLabel(); if (data) draw(); };
+  $('unit').onclick = function () { metric = !metric; save('wx.metric', metric); unitLabel(); elevation(); if (data) draw(); };
+  $('here').onclick = function () {
+    if (!navigator.geolocation) { txt('msg', 'This phone will not share its location. Search for your town instead.'); return; }
+    txt('msg', 'Finding this spot');
+    navigator.geolocation.getCurrentPosition(function (g) {
+      var c = g.coords, p = { lat: +c.latitude.toFixed(3), lon: +c.longitude.toFixed(3), name: 'Home' };
+      if (num(c.altitude) && num(c.altitudeAccuracy) && c.altitudeAccuracy > 0 && c.altitudeAccuracy <= 30) p.elev = Math.round(c.altitude);
+      choose(p);
+    }, function () { txt('msg', 'No location. Allow it for Safari in Settings > Privacy > Location Services, or search for your town.'); }, { enableHighAccuracy: true, timeout: 30000, maximumAge: 0 });
+  };
+  $('ef').onsubmit = function (e) {
+    e.preventDefault();
+    var v = parseFloat($('el').value.replace(/[^0-9.\-]/g, ''));
+    if (!num(v)) return;
+    if (!metric) v /= 3.28084;
+    if (v < -430 || v > 8850) { txt('msg', 'That elevation does not look right.'); return; }
+    choose({ lat: place.lat, lon: place.lon, name: place.name, elev: Math.round(v) });
+  };
   $('close').onclick = function () { show('setup', false); $('q').blur(); };
   $('place').onclick = setup;
 
@@ -370,7 +422,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
   awake();
   if (place) {
     var c = load('wx.data');
-    if (c && c.id === place.lat + ',' + place.lon) { data = c.d; draw(); }
+    if (c && c.id === spot()) { data = c.d; draw(); }
     tick(); refresh();
   } else setup();
   setInterval(tick, 1000);
