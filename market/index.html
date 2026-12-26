@@ -355,7 +355,7 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
   function tone(p) { return p === null || Math.abs(p) < 0.005 ? TEXT : p > 0 ? UP : DOWN; }
   function sgn(p, d) { return p === null ? '--' : (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(d === undefined ? 2 : d) + '%'; }
   function price(v) { return v < 0.01 ? '$' + v.toFixed(7) : money(v, v < 1 ? 4 : v >= 10000 ? 0 : 2); }
-  function money(v, d) { return '$' + Math.abs(v).toFixed(d === undefined ? 2 : d).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function money(v, d) { var p = Math.abs(v).toFixed(d === undefined ? 2 : d).split('.'); p[0] = p[0].replace(/\B(?=(\d{3})+$)/g, ','); return '$' + p.join('.'); }
   function arc(x, y, r, a, b, c, al, w) { g.beginPath(); g.arc(x, y, r, a, b); g.strokeStyle = col(c, al); g.lineWidth = w; g.stroke(); }
 
   function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.ceil(w * D); c.height = Math.ceil(h * D); var x = c.getContext('2d'); x.scale(D, D); return [c, x]; }
