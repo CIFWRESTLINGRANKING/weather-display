@@ -108,6 +108,32 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
 .wide .day span { display: none; }
 .wide #foot { margin-top: .4rem; }
 
+/* Phones the size of an iPhone 5: fewer days, and larger lettering on the dials. */
+.small #days .day:nth-child(n+4) { display: none; }
+.small .dial .tt { font-size: 24px; letter-spacing: 0; }
+.small .dial .ts { font-size: 22px; letter-spacing: 0; }
+.small .dial .tb { font-size: 28px; }
+.small .dial .word { font-size: 16.5px; letter-spacing: .3px; }
+.small .dial .mid { font-size: 18px; }
+.small .dial text { font-size: 13.5px; }
+.small .dial .big { font-size: 31px; }
+.small #foot { font-size: 1.2rem; }
+.small.tall #main { padding: .8rem 1.4rem .6rem; }
+.small.tall #clock { font-size: 1.8rem; }
+.small.tall #top { font-size: 1.5rem; }
+.small.tall #cond { font-size: 3.6rem; margin-top: .1rem; }
+.small.tall #temp { font-size: 2.1rem; }
+.small.tall #next { font-size: 1.5rem; }
+.small.tall .dial { width: 13.8rem; height: 13.8rem; }
+.small.tall #baro { width: 23rem; height: 23rem; margin: 0 3rem .3rem; }
+.small.tall #glass { font-size: .63rem; }
+.small.tall .day { display: flex; align-items: center; justify-content: center; }
+.small.tall .day { font-size: 1.2rem; }
+.small.tall .day svg { width: 2rem; height: 2rem; margin: 0 .2rem; }
+.small.tall .day b { font-size: 1.4rem; margin-right: .3rem; }
+.small.tall .day span { display: none; }
+.small.tall #foot { margin-top: .3rem; }
+
 #setup { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #0b0603; padding: 2.4rem 2rem; overflow: auto; -webkit-overflow-scrolling: touch; }
 @supports (padding: env(safe-area-inset-top)) { #setup { padding-top: calc(2.4rem + env(safe-area-inset-top)); padding-left: calc(2rem + env(safe-area-inset-left)); padding-right: calc(2rem + env(safe-area-inset-right)); } }
 #setup h1 { font-size: 2.4rem; font-weight: 500; margin-bottom: 1.4rem; }
@@ -192,7 +218,15 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     if (c >= 95) return ['Thunderstorm', 'bolt'];
     return ['', 'cloud'];
   }
-  function svg(box, body) { return '<svg viewBox="' + box + '" width="100%" height="100%" aria-hidden="true">' + body + '</svg>'; }
+  // Old Safari may not read var() in an SVG attribute, but it does in a style, so move those colours there.
+  function styled(o) {
+    return o.replace(/<[a-z][^>]*>/gi, function (tag) {
+      var css = '';
+      tag = tag.replace(/ (fill|stroke)="(var\([^"]*\))"/g, function (m, k, v) { css += k + ':' + v + ';'; return ''; });
+      return css ? tag.replace(/(\/?>)$/, ' style="' + css + '"$1') : tag;
+    });
+  }
+  function svg(box, body) { return '<svg viewBox="' + box + '" width="100%" height="100%" aria-hidden="true">' + styled(body) + '</svg>'; }
   // Forecast icons are line drawings in one colour.
   function icon(kind) {
     var s = '', i, a, line = function (d) { return '<path d="' + d + '"/>'; };
@@ -267,7 +301,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
       '<circle cx="150" cy="' + (150 - len * .72) + '" r="' + len * .06 + '" fill="none" stroke="var(--hot)" stroke-width="2.500"/><path d="M147 ' + (150 - len * .77) + 'L150 ' + (150 - len) + 'L153 ' + (150 - len * .77) + 'Z" fill="var(--hot)"/></g>' +
       '<circle cx="150" cy="150" r="7" fill="var(--ink)"/><circle cx="150" cy="150" r="2.500" fill="#1b110a"/>';
   }
-  function put(id, o) { $(id).innerHTML = '<svg viewBox="0 0 300 300" aria-hidden="true">' + o + '</svg>'; }
+  function put(id, o) { $(id).innerHTML = '<svg viewBox="0 0 300 300" aria-hidden="true">' + styled(o) + '</svg>'; }
 
   var WORDS = [['STORMY', 29.0], ['RAIN', 29.4], ['CHANGE', 29.8], ['FAIR', 30.2], ['SET FAIR', 30.6]];
   function angle(inhg) { return Math.max(-120, Math.min(120, (inhg - 28.8) / 2 * 240 - 120)); }
@@ -482,9 +516,12 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
 
   // Everything is sized in rem. One rem is 10px on a 375 x 735 screen.
   function fit() {
-    var w = $('frame').clientWidth, h = $('frame').clientHeight, wide = w > h;
-    document.body.className = wide ? 'wide' : '';
-    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : 375), h / (wide ? 350 : 735)) + 'px';
+    // Old versions of iOS draw the clock over a Home Screen page and cannot tell the page how tall it is.
+    var old = navigator.standalone && !(window.CSS && CSS.supports && CSS.supports('padding', 'env(safe-area-inset-top)'));
+    $('frame').style.top = old && window.innerHeight > window.innerWidth ? '20px' : '';
+    var w = $('frame').clientWidth, h = $('frame').clientHeight, wide = w > h, small = Math.max(w, h) < 600;
+    document.body.className = (wide ? 'wide' : 'tall') + (small ? ' small' : '');
+    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : small ? 320 : 375), h / (wide ? 350 : small ? 548 : 735)) + 'px';
   }
 
   var lock = null;
