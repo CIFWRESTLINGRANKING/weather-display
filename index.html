@@ -149,6 +149,11 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
 </style>
 </head>
 <body>
+<div id="boot" style="position:absolute;top:40px;left:20px;right:20px;z-index:9;font-size:18px;line-height:1.4">Starting the weather display</div>
+<script>
+// If anything on the page fails on an old phone, say so on the screen instead of leaving it blank.
+window.onerror = function (msg, src, line) { var b = document.getElementById('boot'); b.style.display = 'block'; b.textContent = 'The display hit a problem: ' + msg + ' (line ' + line + ')'; };
+</script>
 <div id="wood"></div>
 <div id="frame">
   <div id="main" class="off">
@@ -280,7 +285,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
       draw();
     }, function () { if (mine === seq) retry(); });
   }
-  function retry() { clearTimeout(timer); timer = setTimeout(refresh, RETRY); if (data) tick(); else { show('main', true); txt('status', 'No connection, retrying'); $('status').className = 'bad'; } }
+  function retry() { clearTimeout(timer); timer = setTimeout(refresh, RETRY); if (data) tick(); else { show('main', true); txt('cond', 'No weather yet'); txt('next', 'This phone could not reach the weather service. Trying again every minute.'); txt('status', 'No connection'); $('status').className = 'bad'; } }
 
   function polar(deg, r) { var a = deg * Math.PI / 180; return [(150 + r * Math.sin(a)).toFixed(1), (150 - r * Math.cos(a)).toFixed(1)]; }
   function tickAt(deg, r1, r2, w, color) { return '<path d="M' + polar(deg, r1) + 'L' + polar(deg, r2) + '" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
@@ -587,6 +592,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     tick(); refresh();
   } else setup();
   setInterval(tick, 1000);
+  $('boot').style.display = 'none';
 })();
 </script>
 </body>
