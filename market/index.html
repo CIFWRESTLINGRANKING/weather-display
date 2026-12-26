@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Markets</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Markets">
+<meta name="format-detection" content="telephone=no">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#010507">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<style>
+html,body{margin:0;height:100%;background:#010507;overflow:hidden;-webkit-text-size-adjust:100%;-webkit-user-select:none;user-select:none}
+body,input,textarea,select,button{font-family:"Avenir Next Condensed","HelveticaNeue-CondensedBold","Arial Narrow","Liberation Sans Narrow",sans-serif}
+#c{position:fixed;left:0;top:0;width:100%;height:100%;display:block}
+#dim{position:fixed;left:0;top:0;right:0;bottom:0;background:#000;opacity:0;pointer-events:none;transition:opacity 4s}
+#safe{position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#set{display:none;position:fixed;left:0;top:0;right:0;bottom:0;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(1,7,10,.97);color:#8fc9d2}
+#set.on{display:block}
+#set form{max-width:440px;margin:0 auto;padding:64px 24px 48px;font-size:17px;line-height:1.4}
+#set h1{font-size:28px;font-weight:600;color:#ffb648;margin:0 0 20px}
+#set label{display:block;margin:22px 0 6px;color:#ffb648;font-weight:600}
+#set p{margin:6px 0;font-size:15px;color:#6fa3ac}
+#set a{color:#46d6e0}
+#set input[type=text],#set textarea,#set select{box-sizing:border-box;width:100%;font-size:17px;padding:11px;background:#04151b;color:#a9dde4;border:1px solid #1d5563;border-radius:4px;-webkit-appearance:none;-webkit-user-select:text;user-select:text}
+#set textarea{height:140px;resize:vertical}
+#set label.ck{color:#8fc9d2;font-weight:400}
+#set input[type=checkbox]{width:20px;height:20px;vertical-align:-4px;margin:0 8px 0 0}
+#set button{font-size:18px;font-weight:600;padding:12px 26px;margin:28px 12px 0 0;border-radius:4px;border:1px solid #ffb648;background:#ffb648;color:#140b00}
+#set button.b{background:none;color:#8fc9d2;border-color:#1d5563}
+#err{color:#ff8a57}
+:focus{outline:2px solid #46d6e0;outline-offset:2px}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Live market display. Tap to open settings."></canvas>
+<div id="dim"></div><div id="safe"></div>
+<div id="set"><form id="f" autocomplete="off">
+<h1>Market display</h1>
+<p id="err"></p>
+<label for="key">Finnhub key</label>
+<input type="text" id="key" autocapitalize="off" autocorrect="off" spellcheck="false">
+<p>Free at <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io/register</a>. It brings in the live prices and news. Until it's here, stock prices and headlines are samples.</p>
+<label for="hold">Your stocks</label>
+<textarea id="hold" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="AAPL 10&#10;NVDA 4.5"></textarea>
+<p>One per line: the symbol, then how many shares if you like. This list is saved only on this phone. Share counts never leave it.</p>
+<label class="ck"><input type="checkbox" id="usd">Show my dollar amounts on screen</label>
+<label for="bri">Brightness</label>
+<select id="bri"><option value="auto">Dims itself at night</option><option value="full">Always full</option><option value="low">Always dim</option></select>
+<button type="submit">Save</button><button type="button" class="b" id="x">Cancel</button>
+</form></div>
+<script>
+(function () {
+  'use strict';
+  var API = 'https://finnhub.io/api/v1/', WSS = 'wss://ws.finnhub.io?token=';
+  var UP = '70,214,224', DOWN = '255,108,58', GOLD = '255,182,72', LINE = '44,128,148', TEXT = '150,214,222';
+  var FONT = '"Avenir Next Condensed","HelveticaNeue-CondensedBold","Arial Narrow","Liberation Sans Narrow",sans-serif';
+  var INDEX = [
+    { s: 'DIA', n: 'DOW', ring: 'DOW' },
+    { s: 'QQQ', n: 'NASDAQ 100', ring: 'NDQ' },
+    { s: 'SPY', n: 'S&P 500', ring: 'S&P' }
+  ];
+  var BIG = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'BRK.B', 'JPM', 'V', 'WMT', 'XOM', 'UNH', 'AMD', 'NFLX', 'COST'];
+  // Movers are picked from these household names, so penny stocks don't take over the row.
+  var MOVERS = ('AAPL MSFT NVDA AMZN GOOGL META TSLA BRK.B JPM V WMT XOM UNH AMD NFLX COST AVGO LLY MA HD PG JNJ ORCL BAC KO PEP CRM ADBE CSCO INTC QCOM MU ' +
+    'TXN AMAT IBM GE BA CAT DE LMT RTX NOC GM F UBER ABNB DIS CMCSA T VZ TMUS NKE SBUX MCD TGT LOW PFE MRK ABBV MRNA CVX COP OXY GS MS WFC C SCHW COIN HOOD ' +
+    'PLTR SNOW SHOP PYPL SMCI ARM DELL DAL UAL FDX UPS').split(' ');
+  // inv: shown as dollars per unit, otherwise units per dollar.
+  var FX = [
+    { c: 'EUR', n: 'Euro', y: 50, x: 9, inv: 1, d: 4 },
+    { c: 'GBP', n: 'Pound', y: 52, x: -1, inv: 1, d: 4 },
+    { c: 'JPY', n: 'Yen', y: 36, x: 139, d: 2 },
+    { c: 'CNY', n: 'Yuan', y: 35, x: 110, d: 3 },
+    { c: 'CAD', n: 'Canada', y: 55, x: -100, d: 4 },
+    { c: 'MXN', n: 'Mexico', y: 20, x: -100, d: 2 },
+    { c: 'CHF', n: 'Swiss', y: 44, x: 11, d: 4 },
+    { c: 'AUD', n: 'Australia', y: -27, x: 140, inv: 1, d: 4 }
+  ];
+  var LAND = 'AAACEhCQhICEBwAwIAHAzM4GZrMjbT1rbf9_U_v73t7-_qe3Pb2pjd_van9zU1OZnJTM5icnOzkJuc7OTnZyE7ednLz85WdnOzl5ycrOTnJy85OVnLzk5WcnOzFZ2crMTHJi85OZmKzk5WYqMTEZy8hOVHJyM5WYjJzk5CcqMRkZiMhOXmIysxOQjKzEZCYrIRlJi8hMVnIykxWQjKTlZScrKRlJyspOVlKSk5QUjKSlJScoKUlJykpEVFKSg5QUrKDlJQMrKUlASkpUFlKSiZSUpKglZQMJCUlASkoUEBKygISUqCAlJQ0ICVhAQooSEBKygIQUoCAhRQkICUBAQooSEBCAoIQFoCghAUkICEhQQoKSFBCQooQFJCghAUUKCUlQQAKSVFSAoIQFBCgoAUECKgFQQAKCFFQAoIEVAKggAUEKKgFQQIqAFBQAoIEVECioAUAKKiFQUYKAlBRAoCEFASgowUBOCgBQEYqAlBRAoCMFACgogUBKCgBQEIKAFBQAoCEFACgoAURKCgBQEIKKFBRAoiUFACioAUUKCgBREAKIFERAooUFECiIAUQKIiBRUAKIFERA4oUVECiIhUQKIiBRQQqIFEBCogURECiAhUQKICBRAYiIFEBCogUQECiAhEQKICBRAYgIFEBCIgUQECgAxAQKACAQAIAIBABAAAEAEAgAQAACACAAAIEAAAAgAAEAAAAAQAAAABAAAIAAAAAgQAAAAAAAQAAAABAAAAAAAAAgAAAACAAAAAAAABAAAAAAAAAgAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', LANDN = 5200;
+
+  /* ---------- storage and state ---------- */
+  function load(k, d) { try { var v = JSON.parse(localStorage.getItem('mkt.' + k)); return v === null ? d : v; } catch (e) { return d; } }
+  function save(k, v) { try { localStorage.setItem('mkt.' + k, JSON.stringify(v)); } catch (e) {} }
+  function $(id) { return document.getElementById(id); }
+  var cfg = load('cfg', { key: '', hold: '', usd: true, bri: 'auto' });
+  var Q = {}, fx = load('fx', null), news = [], hist = {}, market = null, holds = [], ring = [];
+  var sample = !cfg.key, problem = '', lastOk = 0, bad = {}, pulses = [];
+
+  function parseHold(t) {
+    var out = [], seen = {};
+    String(t || '').split(/[\n,;]+/).forEach(function (l) {
+      var m = l.trim().toUpperCase().match(/^\$?([A-Z][A-Z0-9.\-]{0,9})(?:[\s:]+([\d]*\.?\d+))?/);
+      if (m && !seen[m[1]] && out.length < 30) { seen[m[1]] = 1; out.push({ s: m[1].replace('-', '.'), n: m[2] ? parseFloat(m[2]) : 0 }); }
+    });
+    return out;
+  }
+  function setup() {
+    holds = parseHold(cfg.hold); sample = !cfg.key; problem = ''; bad = {};
+    ring = holds.map(function (h) { return { s: h.s, mine: true, n: h.n }; });
+    BIG.forEach(function (s) {
+      if (ring.length < 16 && !ring.some(function (r) { return r.s === s; })) ring.push({ s: s });
+    });
+    if (sample) { Q = {}; hist = {}; makeSamples(); }
+    else { Q = load('q', {}); hist = load('hist', {}); news = load('news', []); }
+    ring.forEach(function (r) { r.v = 0; });
+    tapes.price.key = tapes.news.key = '';
+  }
+  function symbols() { return INDEX.map(function (i) { return i.s; }).concat(ring.map(function (r) { return r.s; })); }
+  function makeSamples() {
+    symbols().concat(MOVERS).forEach(function (s, i) {
+      if (Q[s]) return;
+      var pc = 80 + (i * 67) % 420, a = Math.sin(i * 2.3 + 1) * (i < 3 ? 0.9 : i % 9 === 4 ? 6.4 : 2.8) + 0.25;
+      var c = pc * (1 + a / 100);
+      Q[s] = { c: c, pc: pc, h: Math.max(c, pc) * 1.006, l: Math.min(c, pc) * 0.995, t: 0 };
+    });
+    news = ['Economy and markets headlines will run here', 'So will wars, sanctions, oil, tariffs and Fed decisions', 'Tap the screen to add your free key'].map(function (h, i) {
+      return { h: h, tag: 'SAMPLE', src: '', t: 0, id: i };
+    });
+  }
+  function movers() {
+    var newest = 0, seen = {};
+    INDEX.forEach(function (i) { if (Q[i.s]) newest = Math.max(newest, Q[i.s].t); });
+    return MOVERS.concat(ring.map(function (r) { return r.s; })).filter(function (s) {
+      if (seen[s] || !Q[s] || !Q[s].pc || Q[s].t < newest - 16 * 3600000) return false;
+      return (seen[s] = 1);
+    }).sort(function (a, b) { return Math.abs(pct(b)) - Math.abs(pct(a)); }).slice(0, 10);
+  }
+  function pct(s) { var q = Q[s]; return q && q.pc ? (q.c / q.pc - 1) * 100 : null; }
+
+  /* ---------- time ---------- */
+  function ny(d) {
+    try {
+      var p = new Date((d || new Date()).toLocaleString('en-US', { timeZone: 'America/New_York' }));
+      return isNaN(p) ? null : p;
+    } catch (e) { return null; }
+  }
+  function isOpen() {
+    if (sample) return true;
+    if (market && Date.now() - market.at < 12 * 60000) return !!market.open;
+    var n = ny(); if (!n) return false;
+    var m = n.getHours() * 60 + n.getMinutes();
+    return n.getDay() > 0 && n.getDay() < 6 && m >= 570 && m < 960;
+  }
+  var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function dayName(d) { return DAYS[d.getDay()] + ' ' + MON[d.getMonth()] + ' ' + d.getDate(); }
+  function clock(d) { var h = d.getHours(), m = d.getMinutes(); return (h % 12 || 12) + ':' + (m < 10 ? '0' : '') + m + (h < 12 ? ' AM' : ' PM'); }
+
+  /* ---------- data ---------- */
+  function get(url, ok, fail) {
+    var x = new XMLHttpRequest();
+    x.open('GET', url, true); x.timeout = 15000;
+    x.onload = function () {
+      var j = null; try { j = JSON.parse(x.responseText); } catch (e) {}
+      if (x.status === 200 && j) ok(j); else fail(x.status);
+    };
+    x.onerror = x.ontimeout = function () { fail(0); };
+    x.send();
+  }
+  function fin(path, ok, fail) {
+    var k = cfg.key;
+    get(API + path + (path.indexOf('?') < 0 ? '?' : '&') + 'token=' + encodeURIComponent(k), function (j) {
+      if (k !== cfg.key) return;
+      if (problem === 'key') problem = '';
+      ok(j);
+    }, function (st) {
+      if (k !== cfg.key) return;
+      if (st === 401) problem = 'key';
+      if (st === 429) holdOff = Date.now() + 60000;
+      if (fail) fail(st);
+    });
+  }
+  var holdOff = 0, turn = 0, wide = 0, flip = false, passDone = 0, timers = { status: 0, news: 0, fx: 0 };
+  // One call every 1.25 s stays under the free limit of 60 a minute. Main symbols and the wider mover list take turns.
+  function poll() {
+    var now = Date.now();
+    if (now > timers.fx) { timers.fx = now + 3600000; getFx(); }
+    if (sample || document.hidden || now < holdOff) return;
+    if (problem === 'key' && now < timers.status) return;
+    if (now > timers.status) { timers.status = now + 300000; getStatus(); return; }
+    if (now > timers.news) { timers.news = now + 300000; getNews(); return; }
+    var list = symbols(), more = MOVERS.filter(function (m) { return list.indexOf(m) < 0; }), s;
+    if (turn >= list.length && wide >= more.length) {
+      if (!isOpen() && now - passDone < 900000) return;
+      turn = wide = 0;
+    }
+    if (isOpen() && turn >= list.length) turn = 0;
+    flip = !flip;
+    if (turn < list.length && (flip || wide >= more.length || !isOpen())) s = list[turn++];
+    else s = more[wide++];
+    if (turn >= list.length && wide >= more.length) passDone = now;
+    fin('quote?symbol=' + encodeURIComponent(s), function (j) {
+      lastOk = Date.now();
+      if (!j.c || !j.pc) { bad[s] = 1; return; }
+      delete bad[s];
+      Q[s] = { c: j.c, pc: j.pc, h: j.h, l: j.l, t: (j.t || 0) * 1000 };
+      record(s); keep();
+    });
+  }
+  var keepAt = 0;
+  function keep() { if (Date.now() - keepAt > 20000) { keepAt = Date.now(); save('q', Q); save('hist', hist); } }
+  function getStatus() {
+    fin('stock/market-status?exchange=US', function (j) {
+      var was = isOpen();
+      market = { at: Date.now(), open: j.isOpen && (!j.session || j.session === 'regular'), session: j.session, holiday: j.holiday };
+      if (isOpen() !== was) turn = wide = 0;
+    });
+  }
+  function record(s) {
+    if (!INDEX.some(function (i) { return i.s === s; }) || !isOpen()) return;
+    var n = ny() || new Date(), day = n.getFullYear() + '-' + n.getMonth() + '-' + n.getDate(), h = hist[s];
+    if (!h || h.day !== day) h = hist[s] = { day: day, p: [] };
+    var m = n.getHours() * 60 + n.getMinutes(), last = h.p[h.p.length - 1];
+    if (last && last[0] === m) last[1] = pct(s); else h.p.push([m, pct(s)]);
+  }
+
+  var TAGS = [
+    ['CONFLICT', /\b(wars?|warfare|invasion|invad\w+|missiles?|air ?strikes?|drones?|troops|military|cease-?fire|nuclear|hostages?|attack(s|ed)?|houthis?|coup|nato|hormuz|red sea)\b/i],
+    ['TRADE', /\b(tariffs?|sanctions?|embargo|export (controls?|curbs?)|trade (war|deal|talks?|deficit))\b/i],
+    ['FED', /\b(fed|fomc|powell|federal reserve|central banks?|ecb|boj|interest rates?|rate (cut|hike)s?|treasur(y|ies)|bond yields?|yields)\b/i],
+    ['ECONOMY', /\b(inflation|cpi|pce|gdp|recession|jobs report|payrolls?|unemployment|jobless|consumer (prices|spending|confidence)|economy|economic|debt ceiling|shutdown|housing starts|default)\b/i],
+    ['ENERGY', /\b(oil|crude|opec\+?|brent|natural gas|gasoline|energy prices)\b/i],
+    ['MARKETS', /\b(s&p|nasdaq|dow|stocks? (fall|rise|slump|surge|slide|jump|rally|drop|tumble)\w*|sell-?off|futures|wall street|crash|bank failure|supply chain|hurricane|earthquake|pandemic)\b/i]
+  ];
+  function getNews() {
+    fin('news?category=general', function (j) {
+      if (!j.length) return;
+      var hot = [], rest = [], seen = {}, now = Date.now();
+      j.forEach(function (a) {
+        var h = String(a.headline || '').replace(/\s+/g, ' ').trim(), k = h.toLowerCase().slice(0, 50), t = (a.datetime || 0) * 1000, tag = '';
+        if (!h || seen[k] || now - t > 36 * 3600000) return;
+        seen[k] = 1;
+        if (h.length > 170) h = h.slice(0, 167) + '...';
+        TAGS.some(function (g) { if (g[1].test(h)) { tag = g[0]; return true; } });
+        (tag ? hot : rest).push({ h: h, tag: tag || 'NEWS', src: String(a.source || ''), t: t });
+      });
+      function newest(a, b) { return b.t - a.t; }
+      hot.sort(newest); rest.sort(newest);
+      hot = hot.slice(0, 18);
+      if (hot.length < 6) hot = hot.concat(rest.slice(0, 6 - hot.length));
+      if (hot.length) { news = hot; save('news', news); }
+    });
+  }
+
+  function getFx() {
+    var from = new Date(Date.now() - 12 * 86400000).toISOString().slice(0, 10);
+    get('https://api.frankfurter.dev/v2/rates?base=usd&from=' + from + '&quotes=' + FX.map(function (f) { return f.c.toLowerCase(); }).join(','), function (rows) {
+      var by = {}, out = {}, day = '';
+      if (!rows.forEach) return;
+      rows.forEach(function (r) { (by[r.quote] = by[r.quote] || []).push(r); });
+      FX.forEach(function (f) {
+        var a = by[f.c]; if (!a) return;
+        a.sort(function (p, q) { return p.date < q.date ? -1 : 1; });
+        var z = a[a.length - 1], y = z;
+        // The last day whose rate differs, so weekends don't read as "no change".
+        for (var i = a.length - 2; i >= 0; i--) if (a[i].rate !== z.rate) { y = a[i]; break; }
+        out[f.c] = { r: z.rate, p: (y.rate / z.rate - 1) * 100 };
+        if (z.date > day) day = z.date;
+      });
+      if (day) { fx = { day: day, v: out }; save('fx', fx); tapes.price.key = ''; }
+    }, function () { timers.fx = Date.now() + 120000; });
+  }
+  function fxText(f) {
+    var v = fx && fx.v[f.c]; if (!v) return '';
+    return (f.inv ? 1 / v.r : v.r).toFixed(f.d);
+  }
+
+  var ws = null, wsWait = 5000, wsAt = 0, wsUrl = '', wsUp = 0;
+  function stream() {
+    var want = !sample && !problem && !document.hidden && isOpen() ? cfg.key + '|' + symbols().join() : '';
+    if (ws && want !== wsUrl) { var o = ws; ws = null; try { o.close(); } catch (e) {} }
+    if (ws || !want || Date.now() < wsAt) return;
+    wsUrl = want;
+    var w;
+    try { w = new WebSocket(WSS + encodeURIComponent(cfg.key)); } catch (e) { wsAt = Date.now() + 300000; return; }
+    ws = w;
+    w.onopen = function () {
+      wsUp = Date.now();
+      symbols().slice(0, 50).forEach(function (s) { w.send(JSON.stringify({ type: 'subscribe', symbol: s })); });
+    };
+    w.onmessage = function (e) {
+      var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+      if (w !== ws || m.type !== 'trade' || !m.data) return;
+      m.data.forEach(function (d) {
+        var q = Q[d.s]; if (!q || !d.p || !q.pc) return;
+        lastOk = Date.now();
+        pulse(d.s, d.p >= q.c);
+        q.c = d.p; q.t = d.t; if (d.p > q.h) q.h = d.p; if (d.p < q.l) q.l = d.p;
+        record(d.s);
+      });
+      keep();
+    };
+    w.onclose = w.onerror = function () {
+      if (w !== ws) return;
+      ws = null;
+      wsWait = wsUp && Date.now() - wsUp > 60000 ? 5000 : Math.min(300000, wsWait * 2);
+      wsUp = 0; wsAt = Date.now() + wsWait;
+    };
+  }
+  function pulse(s, up) {
+    if (pulses.length > 40) return;
+    for (var i = 0; i < ring.length; i++) if (ring[i].s === s) { ring[i].hit = clockMs; pulses.push({ i: i, t: clockMs, up: up, j: Math.random() - 0.5 }); return; }
+  }
+
+  /* ---------- drawing ---------- */
+  var cv = $('c'), g = cv.getContext('2d', { alpha: false }) || cv.getContext('2d');
+  var W, H, D, L, small, dots = [], ticks = null, glow = {}, clockMs = 0, tapes = { price: { key: '', x: 0 }, news: { key: '', x: 0 } };
+  function col(c, a) { return 'rgba(' + c + ',' + a + ')'; }
+  function font(px, w) { g.font = (w || 600) + ' ' + px + 'px ' + FONT; }
+  function txt(s, x, y, c, a, al) { g.fillStyle = col(c, a); g.textAlign = al || 'left'; g.fillText(s, x, y); }
+  function tone(p) { return p === null || Math.abs(p) < 0.005 ? TEXT : p > 0 ? UP : DOWN; }
+  function sgn(p, d) { return p === null ? '--' : (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(d === undefined ? 2 : d) + '%'; }
+  function money(v, d) { return '$' + Math.abs(v).toFixed(d === undefined ? 2 : d).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function arc(x, y, r, a, b, c, al, w) { g.beginPath(); g.arc(x, y, r, a, b); g.strokeStyle = col(c, al); g.lineWidth = w; g.stroke(); }
+
+  function mk(w, h) { var c = document.createElement('canvas'); c.width = Math.ceil(w * D); c.height = Math.ceil(h * D); var x = c.getContext('2d'); x.scale(D, D); return [c, x]; }
+  function build() {
+    var s = getComputedStyle($('safe')), pt = parseFloat(s.paddingTop) || 0, pb = parseFloat(s.paddingBottom) || 0, pl = parseFloat(s.paddingLeft) || 0, pr = parseFloat(s.paddingRight) || 0;
+    W = window.innerWidth; H = window.innerHeight; D = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = W * D; cv.height = H * D;
+    var wide = W > H; small = Math.min(W, H) < 350;
+    var th = small ? 28 : 38, bottom = H - Math.max(pb * 0.6, 6), top = Math.max(pt, small ? 18 : 14);
+    L = { wide: wide, top: top, newsY: bottom - th, priceY: bottom - th * 2 + (small ? 2 : 4), th: th };
+    if (wide) {
+      L.R = Math.min((L.priceY - top - 4) / 2, (W - pl - pr) * 0.3);
+      L.cx = Math.max(pl, 10) + L.R + 4; L.cy = top + L.R - 4;
+      L.x = L.cx + L.R + 22; L.w = W - Math.max(pr, 14) - L.x; L.headY = top + 4;
+      L.indexY = L.headY + (small ? 38 : 58); L.x0 = L.x;
+    } else {
+      L.x = small ? 12 : 20; L.w = W - L.x * 2; L.headY = top + 4;
+      var room = L.priceY - L.headY - (small ? 40 : 52), need = small ? 142 : 236;
+      L.R = Math.min(W / 2 - 9, (room - need) / 2);
+      L.cx = W / 2; L.cy = L.headY + (small ? 34 : 46) + L.R;
+      L.indexY = L.cy + L.R + (small ? 6 : 14);
+    }
+    L.focusY = L.indexY + (small ? 54 : 84);
+    L.movY = L.focusY + (small ? (wide ? 54 : 49) : 78);
+    L.fxY = L.movY + (small ? 36 : 57);
+    L.fxRows = small ? 0 : Math.max(0, Math.min(2, Math.floor((L.priceY - L.fxY - 12) / 37)));
+    dots = [];
+    var A = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_', ga = Math.PI * (3 - Math.sqrt(5));
+    for (var i = 0; i < LANDN; i++) {
+      if (!(A.indexOf(LAND.charAt(Math.floor(i / 6))) >> (5 - i % 6) & 1)) continue;
+      if (small && i % 2) continue;
+      var y = 1 - 2 * (i + 0.5) / LANDN, lon = ((i * ga) % (2 * Math.PI)) - Math.PI, r = Math.sqrt(1 - y * y);
+      dots.push([r * Math.sin(lon), y, r * Math.cos(lon)]);
+    }
+    ['UP', 'DOWN', 'GOLD'].forEach(function (k) {
+      var c = { UP: UP, DOWN: DOWN, GOLD: GOLD }[k], m = mk(64, 64), gr = m[1].createRadialGradient(32, 32, 0, 32, 32, 32);
+      gr.addColorStop(0, col(c, 0.9)); gr.addColorStop(0.18, col(c, 0.5)); gr.addColorStop(0.5, col(c, 0.12)); gr.addColorStop(1, col(c, 0));
+      m[1].fillStyle = gr; m[1].fillRect(0, 0, 64, 64); glow[c] = m[0];
+    });
+    // Rings that only turn are drawn once.
+    var R = L.R; ticks = [0, 1].map(function (n) {
+      var m = mk(R * 2, R * 2), x = m[1], q; x.translate(R, R);
+      if (n === 0) {
+        for (q = 0; q < 180; q++) {
+          var a = q * Math.PI / 90, big = q % 15 === 0;
+          x.beginPath(); x.moveTo(Math.cos(a) * R * 0.47, Math.sin(a) * R * 0.47); x.lineTo(Math.cos(a) * R * (big ? 0.495 : 0.48), Math.sin(a) * R * (big ? 0.495 : 0.48));
+          x.strokeStyle = col(LINE, big ? 0.95 : 0.5); x.lineWidth = big ? 1.6 : 0.8; x.stroke();
+        }
+      } else {
+        [[0, 0.7], [1.1, 1.9], [2.5, 2.8], [3.3, 4.6], [5.1, 5.9]].forEach(function (s) {
+          x.beginPath(); x.arc(0, 0, R * 0.455, s[0], s[1]); x.strokeStyle = col(GOLD, 0.45); x.lineWidth = 1.5; x.stroke();
+        });
+      }
+      return m[0];
+    });
+    tapes.price.key = tapes.news.key = '';
+  }
+  function spin(img, a) { var R = L.R; g.save(); g.translate(L.cx, L.cy); g.rotate(a); g.drawImage(img, -R, -R, R * 2, R * 2); g.restore(); }
+  function puff(c, x, y, r, a) { g.globalAlpha = a; g.drawImage(glow[c], x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; }
+
+  function globe(t, mood) {
+    var r = L.R * 0.42, x0 = L.cx, y0 = L.cy, rot = t / 26000, cr = Math.cos(rot), sr = Math.sin(rot), tl = 0.38, ct = Math.cos(tl), st = Math.sin(tl);
+    var c = tone(mood), gr = g.createRadialGradient(x0, y0, 0, x0, y0, r * 1.08);
+    if (c === TEXT) c = UP;
+    gr.addColorStop(0, col(c, 0.16 + 0.05 * Math.sin(t / 900))); gr.addColorStop(0.7, col(c, 0.05)); gr.addColorStop(0.93, col(c, 0.14)); gr.addColorStop(1, col(c, 0));
+    g.fillStyle = gr; g.beginPath(); g.arc(x0, y0, r * 1.08, 0, 7); g.fill();
+    arc(x0, y0, r, 0, 7, LINE, 0.55, 1);
+    function pr(p) {
+      var x = p[0] * cr + p[2] * sr, z = p[2] * cr - p[0] * sr;
+      return [x0 + x * r, y0 - (p[1] * ct - z * st) * r, p[1] * st + z * ct];
+    }
+    var b = [[], [], []], i, p, s;
+    for (i = 0; i < dots.length; i++) { p = pr(dots[i]); b[p[2] < 0 ? 0 : p[2] < 0.45 ? 1 : 2].push(p); }
+    [[0.16, 1], [0.5, 1.3], [0.95, 1.7]].forEach(function (k, n) {
+      g.fillStyle = col(UP, k[0]); s = k[1] * (small ? 0.9 : 1);
+      for (i = 0; i < b[n].length; i++) g.fillRect(b[n][i][0] - s / 2, b[n][i][1] - s / 2, s, s);
+    });
+    function vec(la, lo) { la *= Math.PI / 180; lo *= Math.PI / 180; return [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)]; }
+    var home = vec(40.7, -74), h = pr(home);
+    FX.forEach(function (f, n) {
+      var v = fx && fx.v[f.c]; if (!v) return;
+      var to = vec(f.y, f.x), e = pr(to), cc = v.p >= 0 ? UP : DOWN, k, q, m, prev = null, w = (t / 3200 + n * 0.37) % 1;
+      g.lineWidth = 1;
+      for (k = 0; k <= 32; k++) {
+        q = k / 32; m = [0, 1, 2].map(function (j) { return home[j] * (1 - q) + to[j] * q; });
+        var len = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) || 1, up = 1 + 0.3 * Math.sin(Math.PI * q);
+        var o = pr(m.map(function (z) { return z / len * up; }));
+        if (prev && (o[2] > 0 || prev[2] > 0)) {
+          g.strokeStyle = col(cc, Math.abs(q - w) < 0.09 ? 0.95 : 0.24);
+          g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(o[0], o[1]); g.stroke();
+        }
+        prev = o;
+      }
+      if (e[2] > 0.12) {
+        puff(cc, e[0], e[1], 11, 0.9);
+        if (!small && f.c !== 'CHF') { var lf = f.c === 'GBP' || f.c === 'CNY'; font(10); txt(f.c, e[0] + (lf ? -6 : 6), e[1] - 4, TEXT, Math.min(1, e[2] * 2), lf ? 'right' : 'left'); }
+      }
+    });
+    if (h[2] > 0) puff(GOLD, h[0], h[1], 13, 1);
+  }
+
+  function focusItem(t) {
+    var ok = ring.filter(function (r) { return Q[r.s]; });
+    return ok.length ? ok[Math.floor(t / 6000) % ok.length] : null;
+  }
+
+  function reactor(t, F) {
+    var R = L.R, x0 = L.cx, y0 = L.cy, T = -Math.PI / 2, i;
+    spin(ticks[0], t / 60000); spin(ticks[1], -t / 14000);
+    INDEX.forEach(function (ix, n) {
+      var r = R * (0.525 + n * 0.055), p = pct(ix.s), c = tone(p), lw = R * 0.026;
+      arc(x0, y0, r, 0, 7, LINE, 0.16, lw);
+      if (p !== null) {
+        ix.v = (ix.v || 0) + (p - (ix.v || 0)) * 0.05;
+        var a = Math.max(-1, Math.min(1, ix.v / 3)) * Math.PI * 0.92, s = Math.min(T, T + a), e = Math.max(T, T + a);
+        arc(x0, y0, r, s, e, c, 0.16, lw * 2.6); arc(x0, y0, r, s, e, c, 0.92, lw);
+        puff(c, x0 + Math.cos(T + a) * r, y0 + Math.sin(T + a) * r, R * 0.07, 1);
+      }
+      font(Math.max(8, R * 0.045)); g.textBaseline = 'middle';
+      var left = (p || 0) >= 0;
+      txt(ix.ring, x0 + (left ? -5 : 5), y0 - r + 0.5, TEXT, 0.9, left ? 'right' : 'left');
+      g.textBaseline = 'alphabetic';
+    });
+
+    var N = ring.length, step = 2 * Math.PI / N, turnA = t / 95000, base = R * 0.76, K = Math.max(5, Math.round(150 / N)) | 1, paths = {};
+    arc(x0, y0, base, 0, 7, LINE, 0.55, 1);
+    for (i = 0; i < N; i++) {
+      var it = ring[i], q = pct(it.s), a0 = T + turnA + i * step, tc = tone(q), on = F === it;
+      if (q !== null) {
+        it.v = (it.v || 0) + (q - (it.v || 0)) * 0.06;
+        var amp = Math.pow(Math.min(1, Math.abs(it.v) / 5), 0.55) * R * 0.115, dir = it.v >= 0 ? 1 : -1, hit = it.hit ? Math.max(0, 1 - (t - it.hit) / 700) : 0;
+        for (var k = 0; k < K; k++) {
+          var u = (k / (K - 1) - 0.5) * 2, an = a0 + u * step * 0.36;
+          var ln = Math.max(1.5, amp * (1 - 0.62 * u * u) * (0.84 + 0.16 * Math.sin(t / 260 + k * 1.7 + i * 2.1)) * (1 + hit * 0.25));
+          var key = tc + (on || hit > 0.3 ? '|1' : '|0.72');
+          (paths[key] = paths[key] || []).push([an, base + dir * 2, base + dir * (2 + ln)]);
+        }
+      }
+      var lx = x0 + Math.cos(a0) * R * 0.935, ly = y0 + Math.sin(a0) * R * 0.935;
+      font(Math.max(9, Math.min(13, R * 0.062)), on ? 700 : 600); g.textBaseline = 'middle';
+      var hw = g.measureText(it.s).width / 2 + 5; lx = Math.max(hw, Math.min(W - hw, lx));
+      txt(it.s, lx, ly, on ? GOLD : it.mine ? GOLD : TEXT, bad[it.s] ? 0.3 : on ? 1 : 0.82, 'center'); g.textBaseline = 'alphabetic';
+      if (on) {
+        arc(x0, y0, R * 0.655, a0 - step * 0.42, a0 + step * 0.42, GOLD, 0.95, 2);
+        arc(x0, y0, R * 0.885, a0 - step * 0.42, a0 - step * 0.3, GOLD, 0.95, 2); arc(x0, y0, R * 0.885, a0 + step * 0.3, a0 + step * 0.42, GOLD, 0.95, 2);
+      }
+    }
+    for (var key2 in paths) {
+      var pp = key2.split('|'), arr = paths[key2];
+      [[0.18, 3.2], [1, 1]].forEach(function (z) {
+        g.beginPath();
+        arr.forEach(function (b) { var cs = Math.cos(b[0]), sn = Math.sin(b[0]); g.moveTo(x0 + cs * b[1], y0 + sn * b[1]); g.lineTo(x0 + cs * b[2], y0 + sn * b[2]); });
+        g.strokeStyle = col(pp[0], pp[1] * z[0]); g.lineWidth = R * 0.0095 * z[1]; g.stroke();
+      });
+    }
+    // Each trade fires a spark from its stock into the core.
+    pulses = pulses.filter(function (p) { return t - p.t < 1100 && p.i < N; });
+    pulses.forEach(function (p) {
+      var f = (t - p.t) / 1100, a = T + turnA + p.i * step + p.j * step * 0.6 + f * 0.5, r = base * (1 - f) + R * 0.2 * f;
+      puff(p.up ? UP : DOWN, x0 + Math.cos(a) * r, y0 + Math.sin(a) * r, R * 0.05, 1 - f * f);
+    });
+  }
+
+  function header(now) {
+    var big = small ? 22 : 30, x = L.x, r = L.x + L.w, y = L.headY + big * 0.8;
+    font(big); txt(clock(now), x, y, TEXT, 0.95);
+    font(small ? 11 : 14); txt(dayName(now), x, y + (small ? 13 : 18), TEXT, 0.6);
+    var a = '', b = '', c = TEXT, latest = INDEX.reduce(function (m, i) { return Math.max(m, Q[i.s] ? Q[i.s].t : 0); }, 0);
+    if (sample) { a = 'SAMPLE PRICES'; b = 'Tap to add your key'; c = GOLD; }
+    else if (problem === 'key') { a = 'KEY NOT ACCEPTED'; b = 'Tap to fix it'; c = DOWN; }
+    else if (isOpen()) {
+      var late = Date.now() - (lastOk || 0) > 120000;
+      a = late ? 'NO CONNECTION' : 'MARKET OPEN'; c = late ? DOWN : UP;
+      b = late ? (latest ? 'Prices from ' + clock(new Date(latest)) : 'Trying again') : ws && ws.readyState === 1 ? 'Live trades' : 'Updating';
+    } else {
+      a = market && market.holiday ? 'MARKET HOLIDAY' : 'MARKET CLOSED';
+      b = latest ? 'Prices from ' + dayName(new Date(latest)) : 'Loading prices';
+    }
+    font(small ? 13 : 17); txt(a, r, y - (small ? 3 : 4), c, 1, 'right');
+    font(small ? 11 : 14); txt(b, r, y + (small ? 13 : 18), TEXT, 0.6, 'right');
+  }
+
+  function indexes() {
+    var w = L.w / 3, y = L.indexY;
+    INDEX.forEach(function (ix, n) {
+      var x = L.x + n * w, p = pct(ix.s), c = tone(p), s = small ? 24 : 32, h = hist[ix.s];
+      if (n) { g.fillStyle = col(LINE, 0.4); g.fillRect(x - (small ? 5 : 8), y, 1, small ? 44 : 66); }
+      font(small ? 11 : 14); txt(ix.n, x, y + (small ? 9 : 11), TEXT, 0.85);
+      font(s); txt(sgn(p), x, y + (small ? 32 : 41), c, 1);
+      if (h && h.p.length > 4) {
+        var lo = 0, hi = 0, sw = w - (small ? 12 : 20), sh = small ? 9 : 18, top = y + (small ? 36 : 48);
+        h.p.forEach(function (q) { lo = Math.min(lo, q[1]); hi = Math.max(hi, q[1]); });
+        var sp = hi - lo || 1; g.beginPath();
+        h.p.forEach(function (q, i) { var X = x + (q[0] - 570) / 390 * sw, Y = top + (hi - q[1]) / sp * sh; if (i) g.lineTo(X, Y); else g.moveTo(X, Y); });
+        g.strokeStyle = col(c, 0.8); g.lineWidth = 1.4; g.stroke();
+        g.fillStyle = col(LINE, 0.6); g.fillRect(x, top + hi / sp * sh, sw, 0.7);
+      } else if (!small) { font(12); txt('from ' + ix.s, x, y + 58, TEXT, 0.5); }
+    });
+  }
+
+  function mine() {
+    var v = 0, b = 0, avg = 0, n = 0, whole = true;
+    holds.forEach(function (h) {
+      var q = Q[h.s], p = pct(h.s); if (p === null) { if (!bad[h.s]) whole = false; return; }
+      if (!h.n) whole = false;
+      v += h.n * q.c; b += h.n * q.pc; avg += p; n++;
+    });
+    if (!n) return null;
+    return whole && b ? { p: (v / b - 1) * 100, v: v } : { p: avg / n };
+  }
+
+  function focus(t, F) {
+    var y = L.focusY, x = L.x, w = L.w, m = mine(), half = m ? w * 0.56 : w, s = small ? 20 : 26;
+    if (y + 46 > L.priceY) return;
+    if (F) {
+      var q = Q[F.s], p = pct(F.s), c = tone(p), f = Math.min(1, (t % 6000) / 350);
+      g.globalAlpha = f;
+      g.strokeStyle = col(GOLD, 0.8); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x, y); g.lineTo(x, y + (small ? 44 : 60)); g.lineTo(x + 8, y + (small ? 44 : 60)); g.stroke();
+      font(s); txt(F.s, x + 12, y + s * 0.92, GOLD, 1); var sw = g.measureText(F.s).width;
+      txt(sgn(p), x + 22 + sw, y + s * 0.92, c, 1); var pw = g.measureText(sgn(p)).width;
+      if (!(cfg.usd && F.n) && sw + pw + 90 < half) { font(small ? 13 : 16); txt(money(q.c), x + 32 + sw + pw, y + s * 0.92, TEXT, 0.85); }
+      // Today's low to high, with the price as the marker.
+      var by = y + (small ? 28 : 38), bw = half - 30, k = q.h > q.l ? Math.max(0, Math.min(1, (q.c - q.l) / (q.h - q.l))) : 0.5;
+      g.fillStyle = col(LINE, 0.45); g.fillRect(x + 12, by, bw, 2); g.fillStyle = col(c, 0.9); g.fillRect(x + 12, by, bw * k, 2);
+      puff(c === TEXT ? UP : c, x + 12 + bw * k, by + 1, 9, 1);
+      font(small ? 10 : 12); var worth = cfg.usd && F.n;
+      txt(worth ? 'mine ' + money(F.n * q.c, 0) : 'low ' + money(q.l), x + 12, by + (small ? 13 : 17), worth ? GOLD : TEXT, worth ? 0.9 : 0.6); txt(worth ? 'price ' + money(q.c) : 'high ' + money(q.h), x + 12 + bw, by + (small ? 13 : 17), TEXT, 0.6, 'right');
+      g.globalAlpha = 1;
+    }
+    if (m) {
+      var r = x + w; font(small ? 11 : 14); txt('MY STOCKS', r, y + 10, GOLD, 0.9, 'right');
+      font(s); txt(sgn(m.p), r, y + (small ? 30 : 38), tone(m.p), 1, 'right');
+      font(small ? 10 : 13); txt(m.v ? (cfg.usd ? money(m.v, 0) : 'today') : 'average today', r, y + (small ? 43 : 56), TEXT, 0.7, 'right');
+    }
+  }
+
+  function moversRow(t) {
+    var y = L.movY, all = movers(), pages = Math.max(1, Math.ceil(all.length / 5)), w = L.w / 5;
+    if (y + (small ? 26 : 46) > L.priceY || !all.length) return;
+    var pg = Math.floor(t / 9000) % pages, f = Math.min(1, (t % 9000) / 500);
+    if (!small) { font(12); txt('TOP MOVERS, BIG COMPANIES', L.x, y + 4, TEXT, 0.6); if (pages > 1) txt((pg + 1) + ' of ' + pages, L.x + L.w, y + 4, TEXT, 0.4, 'right'); }
+    if (pages > 1) g.globalAlpha = f;
+    all.slice(pg * 5, pg * 5 + 5).forEach(function (s, n) {
+      var x = L.x + n * w, yy = y + (small ? 11 : 23), p = pct(s);
+      g.fillStyle = col(tone(p), 0.8); g.fillRect(x, yy - (small ? 9 : 11), 2, small ? 23 : 28);
+      font(small ? 11 : 15); txt(s, x + 6, yy, TEXT, 0.95);
+      font(small ? 12 : 16); txt(sgn(p, 1), x + 6, yy + (small ? 13 : 16), tone(p), 1);
+    });
+    g.globalAlpha = 1;
+  }
+
+  function currencies() {
+    if (!fx || !L.fxRows) return;
+    var y = L.fxY, w = L.w / 4;
+    font(12); txt('CURRENCIES AGAINST THE DOLLAR', L.x, y + 4, TEXT, 0.6);
+    FX.slice(0, L.fxRows * 4).forEach(function (f, n) {
+      var v = fx.v[f.c]; if (!v) return;
+      var x = L.x + (n % 4) * w, yy = y + 22 + Math.floor(n / 4) * 37;
+      font(14); txt(f.c, x, yy, TEXT, 0.95); var cw = g.measureText(f.c).width;
+      font(13); txt(sgn(v.p), x + cw + 6, yy, tone(v.p), 1);
+      font(13); txt((f.inv ? '$' : '') + fxText(f) + (f.inv ? '' : ' per $'), x, yy + 15, TEXT, 0.6);
+    });
+  }
+
+  function ago(t) { var m = Math.max(0, Math.round((Date.now() - t) / 60000)); return !t ? '' : m < 60 ? m + 'm ago' : Math.round(m / 60) + 'h ago'; }
+  function tape(T, items, y, px, speed, dt) {
+    // items: arrays of [text, colour, alpha]
+    var gap = px * 1.7, i, k;
+    font(px);
+    var tot = 0, ws = items.map(function (it) { var w = 0; it.forEach(function (p) { w += g.measureText(p[0]).width + px * 0.45; }); w += gap; tot += w; return w; });
+    if (!tot) return;
+    T.x += speed * dt; if (T.x >= tot) T.x -= tot;
+    if (T.x >= tot) T.x = 0;
+    for (var x = -T.x; x < W; x += tot) {
+      var X = x;
+      for (i = 0; i < items.length; i++) {
+        if (X < W && X + ws[i] > 0) { var q = X; for (k = 0; k < items[i].length; k++) { var p = items[i][k]; txt(p[0], q, y, p[1], p[2]); q += g.measureText(p[0]).width + px * 0.45; } }
+        X += ws[i];
+      }
+    }
+  }
+  function tapesDraw(dt) {
+    var th = L.th, px = small ? 15 : 20;
+    g.fillStyle = col(LINE, 0.1); g.fillRect(-4, L.priceY, W + 8, th - 2);
+    g.fillStyle = col(LINE, 0.55); g.fillRect(-4, L.priceY, W + 8, 1); g.fillRect(-4, L.newsY, W + 8, 1);
+    var a = INDEX.map(function (i) { return { s: i.n, q: i.s, nop: 1 }; }).concat(ring.map(function (r) { return { s: r.s, q: r.s, mine: r.mine, n: r.n }; }))
+      .filter(function (i) { return Q[i.q]; }).map(function (i) {
+        var p = pct(i.q), o = [[i.s, i.mine ? GOLD : TEXT, 1]]; if (!i.nop) o.push([money(Q[i.q].c), TEXT, 0.65]);
+        o.push([(p >= 0 ? '\u25B2 ' : '\u25BC ') + Math.abs(p).toFixed(2) + '%', tone(p), 1]); if (cfg.usd && i.n) o.push(['mine ' + money(i.n * Q[i.q].c, 0), GOLD, 0.8]); return o;
+      });
+    if (fx) FX.forEach(function (f) { var v = fx.v[f.c]; if (v) a.push([[f.c, TEXT, 1], [(f.inv ? '$' : '') + fxText(f), TEXT, 0.65], [(v.p >= 0 ? '\u25B2 ' : '\u25BC ') + Math.abs(v.p).toFixed(2) + '%', tone(v.p), 1]]); });
+    tape(tapes.price, a, L.priceY + th * 0.67, px, small ? 34 : 44, dt);
+    var n = news.map(function (s) {
+      var o = [[s.tag, s.tag === 'CONFLICT' ? DOWN : GOLD, 1], [s.h, TEXT, 0.95]];
+      if (s.t) o.push([(s.src ? s.src + ', ' : '') + ago(s.t), TEXT, 0.5]);
+      return o;
+    });
+    if (!n.length && !sample) n = [[['Waiting for headlines', TEXT, 0.6]]];
+    tape(tapes.news, n, L.newsY + th * 0.7, px, small ? 44 : 58, dt);
+  }
+
+  var last = 0, start = Date.now();
+  function frame() {
+    requestAnimationFrame(frame);
+    var n = Date.now(), dt = n - last;
+    if (dt < 30 || document.hidden || open) return;
+    last = n; dt = Math.min(0.1, dt / 1000); clockMs = n - start + 60000;
+    draw(clockMs, dt);
+  }
+  function draw(t, dt) {
+    if (sample && Math.random() < 0.12) {
+      var r = ring[Math.floor(Math.random() * ring.length)], q = Q[r.s], d = (Math.random() - 0.5) * 0.0008;
+      q.c *= 1 + d; q.h = Math.max(q.h, q.c); q.l = Math.min(q.l, q.c); pulse(r.s, d >= 0);
+    }
+    g.setTransform(D, 0, 0, D, 0, 0);
+    g.fillStyle = '#010507'; g.fillRect(0, 0, W, H);
+    // Everything drifts a few pixels so nothing burns into the screen.
+    g.translate(Math.sin(t / 97000) * 2, Math.cos(t / 131000) * 2);
+    g.textBaseline = 'alphabetic';
+    var F = focusItem(t), ps = INDEX.map(function (i) { return pct(i.s); }).filter(function (p) { return p !== null; });
+    globe(t, ps.length ? ps.reduce(function (a, b) { return a + b; }, 0) / ps.length : null);
+    reactor(t, F); header(new Date()); indexes(); focus(t, F); moversRow(t); currencies(); tapesDraw(dt);
+  }
+
+  function dim() {
+    var h = new Date().getHours(), night = h >= 21 || h < 6;
+    $('dim').style.opacity = cfg.bri === 'low' || (cfg.bri !== 'full' && night) ? 0.55 : 0;
+  }
+  var lock = null;
+  function awake() {
+    if (!navigator.wakeLock || document.hidden || lock) return;
+    navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
+  }
+
+  /* ---------- settings ---------- */
+  var open = false;
+  function show(v) {
+    open = v; $('set').className = v ? 'on' : '';
+    if (!v) { if (document.activeElement) document.activeElement.blur(); return; }
+    $('key').value = cfg.key; $('hold').value = cfg.hold; $('usd').checked = !!cfg.usd; $('bri').value = cfg.bri;
+    var b = Object.keys(bad);
+    $('err').textContent = problem === 'key' ? 'Finnhub did not accept this key. Check that it was copied in full.' : b.length ? 'No price found for ' + b.join(', ') + '.' : '';
+  }
+  cv.addEventListener('click', function () { show(true); awake(); });
+  $('x').addEventListener('click', function () { show(false); });
+  $('f').addEventListener('submit', function (e) {
+    e.preventDefault();
+    cfg = { key: $('key').value.trim(), hold: $('hold').value, usd: $('usd').checked, bri: $('bri').value };
+    save('cfg', cfg); setup(); turn = wide = 0; timers.status = timers.news = 0; wsAt = 0; holdOff = 0; dim(); show(false);
+  });
+
+  window.addEventListener('resize', function () { setTimeout(build, 120); });
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { awake(); wsAt = 0; } });
+  setup(); build(); dim(); awake(); frame(); poll(); stream();
+  setInterval(poll, 1250); setInterval(stream, 2000); setInterval(dim, 60000);
+})();
+</script>
+</body>
+</html>
