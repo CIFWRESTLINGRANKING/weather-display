@@ -2,12 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Markets</title>
+<title>Market Radar</title>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Markets">
+<meta name="apple-mobile-web-app-title" content="Market Radar">
 <meta name="format-detection" content="telephone=no">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#010507">
@@ -40,7 +40,7 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
 <canvas id="c" role="img" aria-label="Live market display. Tap to open settings."></canvas>
 <div id="dim"></div><div id="safe"></div>
 <div id="set"><form id="f" autocomplete="off">
-<h1>Market display</h1>
+<h1>Market Radar</h1>
 <p id="err"></p>
 <label for="key">Finnhub key</label>
 <input type="text" id="key" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -109,7 +109,10 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
     ring.forEach(function (r) { r.v = 0; });
     tapes.price.key = tapes.news.key = '';
   }
-  function symbols() { return INDEX.map(function (i) { return i.s; }).concat(ring.map(function (r) { return r.s; })); }
+  function symbols() {
+    var seen = {};
+    return INDEX.map(function (i) { return i.s; }).concat(ring.map(function (r) { return r.s; })).filter(function (s) { return seen[s] ? false : (seen[s] = 1); });
+  }
   function makeSamples() {
     symbols().concat(MOVERS).forEach(function (s, i) {
       if (Q[s]) return;
