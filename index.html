@@ -13,66 +13,76 @@
 <link rel="apple-touch-icon" href="icon.png">
 <!-- Written in plain ES5 with no libraries so that old versions of iOS can run it. -->
 <style>
-/* A ship's barometer lit for the night watch: amber on black, no white and no blue. */
+/* Three brass ship's instruments on a dark wooden plaque, lit for the night watch: no white, no blue. */
 :root { --ink: #cd924d; --soft: #a27440; --faint: #4a3520; --line: #2b1f13; --hot: #e3a558; }
 .night { --ink: #c98d48; --soft: #916536; }
 .late { --ink: #b8703a; --soft: #87512a; --hot: #cf8445; --faint: #41281a; }
 * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 html, body { height: 100%; background: #000; overflow: hidden; }
-body { color: #dc9f55; font-family: -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 1.4rem; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
+body { color: #dc9f55; font-family: Baskerville, Palatino, "Palatino Linotype", Georgia, serif; font-size: 1.4rem; -webkit-text-size-adjust: 100%; -webkit-user-select: none; user-select: none; }
 button:focus, input:focus { outline: 1px solid #cd924d; }
 button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appearance: none; }
 .off { display: none !important; }
 
+#wood { position: absolute; top: 0; right: 0; bottom: 0; left: 0; transition: opacity 2s; background:
+  repeating-linear-gradient(91deg, rgba(0,0,0,.22) 0, rgba(0,0,0,0) 3px, rgba(90,48,20,.10) 7px, rgba(0,0,0,.16) 11px),
+  repeating-linear-gradient(88deg, rgba(0,0,0,.20) 0, rgba(0,0,0,0) 23px, rgba(70,36,14,.12) 41px),
+  radial-gradient(ellipse at 50% 42%, #2a160b 0, #170c06 65%, #0b0603 100%); }
+#wood.night { opacity: .45; }
+#wood.late { opacity: .12; }
 #frame { position: absolute; top: 0; right: 0; bottom: 0; left: 0; color: var(--ink); transition: opacity 2s; }
 @supports (padding: env(safe-area-inset-top)) {
   #frame { top: env(safe-area-inset-top); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
 }
-#frame.night { opacity: .9; }
-#frame.late { opacity: .75; }
+.night .case { opacity: .65; }
+.late .case { opacity: .38; }
+#frame.night { opacity: .85; }
+#frame.late { opacity: .62; }
 #main { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding: 1.2rem 2rem .8rem; }
 
 #top { display: flex; justify-content: space-between; align-items: baseline; color: var(--soft); font-size: 1.6rem; }
-#clock { font-size: 2.2rem; }
+#clock { font-size: 2.2rem; margin-right: 1.2rem; }
 #clock small { font-size: 1.3rem; margin-left: .3rem; }
-#cond { font-size: 4.8rem; line-height: 1.1; font-weight: 300; letter-spacing: -.1rem; margin-top: .8rem; color: var(--hot); }
-#temp { font-size: 2.6rem; line-height: 1.3; }
-#next { color: var(--soft); font-size: 1.6rem; margin-top: .2rem; }
+#cond { font-size: 4.8rem; line-height: 1.05; margin-top: .4rem; color: var(--hot); }
+#temp { font-size: 2.6rem; line-height: 1.25; }
+#next { color: var(--soft); font-size: 1.7rem; }
 
-#dial { position: relative; width: 33.5rem; height: 33.5rem; margin: .4rem auto; flex: none; }
-#dial svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
-#dial text { fill: var(--soft); font-size: 12px; }
-#dial .word { fill: var(--soft); font-size: 13px; letter-spacing: 1.5px; }
-#dial .on { fill: var(--hot); font-weight: 600; }
-#dial .big { fill: var(--ink); font-size: 17px; }
+#dials { display: flex; flex-wrap: wrap; justify-content: space-around; align-items: center; }
+.dial { position: relative; width: 16.4rem; height: 16.4rem; order: 2; }
+#baro { width: 30rem; height: 30rem; margin: 0 1.7rem .4rem; order: 1; }
+.dial svg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+.dial text { fill: var(--soft); font-size: 12px; text-anchor: middle; }
+.dial .word { fill: var(--soft); font-size: 14.5px; letter-spacing: .8px; }
+.dial .on { fill: var(--hot); font-weight: 700; }
+.dial .big { fill: var(--hot); font-size: 29px; }
+.dial .tt { font-size: 21px; letter-spacing: 1px; }
+.dial .ts { font-size: 17px; letter-spacing: 1px; }
+.dial .tb { fill: var(--hot); font-size: 25px; }
+.dial .mid { fill: var(--ink); font-size: 15px; }
 
 /* The glass in the middle shows the sky outside. */
-#glass { position: absolute; left: 24%; top: 24%; width: 52%; height: 52%; border-radius: 50%; overflow: hidden; background: #0b0704; -webkit-transform: translateZ(0); transform: translateZ(0); }
+#glass { font-size: .82rem; position: absolute; left: 26%; top: 26%; width: 48%; height: 48%; border-radius: 50%; overflow: hidden; background: #0b0704; -webkit-transform: translateZ(0); transform: translateZ(0); }
 #glass div { position: absolute; }
 #glass .sea { left: 0; right: 0; bottom: 0; height: 41%; background: #120b06; border-top: 1px solid #4a3520; }
-#glass .orb { width: 2.6rem; height: 2.6rem; margin: -1.3rem 0 0 -1.3rem; border-radius: 50%; background: #c98a3e; }
-#glass .moon { background: none; box-shadow: inset -.6rem .2rem 0 0 #b98a52; }
+#glass .orb { width: 2.6em; height: 2.6em; margin: -1.3em 0 0 -1.3em; border-radius: 50%; background: #c98a3e; }
+#glass .moon { background: none; box-shadow: inset -.6em .2em 0 0 #b98a52; }
 #glass .star { width: 2px; height: 2px; border-radius: 50%; background: #c99a5c; animation: twinkle 7s ease-in-out infinite; }
-#glass .cloud { width: 7rem; height: 2.2rem; border-radius: 2rem; background: #4b3419; animation: drift 70s linear infinite; }
-#glass .cloud:before { content: ""; position: absolute; left: 1.5rem; top: -1.4rem; width: 3.2rem; height: 3rem; border-radius: 50%; background: inherit; }
-#glass .cloud:after { content: ""; position: absolute; left: 3.6rem; top: -.7rem; width: 2.2rem; height: 2rem; border-radius: 50%; background: inherit; }
+#glass .cloud { width: 7em; height: 2.2em; border-radius: 2em; background: #4b3419; animation: drift 70s linear infinite; }
+#glass .cloud:before { content: ""; position: absolute; left: 1.5em; top: -1.4em; width: 3.2em; height: 3em; border-radius: 50%; background: inherit; }
+#glass .cloud:after { content: ""; position: absolute; left: 3.6em; top: -.7em; width: 2.2em; height: 2em; border-radius: 50%; background: inherit; }
 #glass .fall { left: -20%; right: -20%; top: -60%; height: 200%; }
-#glass .rain { background-image: linear-gradient(to bottom, transparent 55%, #9c6d38 55%); background-size: 1.3rem 2.4rem; -webkit-mask-image: repeating-linear-gradient(to right, #000 0, #000 1px, transparent 1px, transparent 1.3rem); mask-image: repeating-linear-gradient(to right, #000 0, #000 1px, transparent 1px, transparent 1.3rem); animation: pour 1.3s linear infinite; }
-#glass .far { opacity: .45; margin-left: .6rem; margin-top: 1.1rem; animation-duration: 2.1s; }
-#glass .snow { background-image: radial-gradient(circle, #b98a52 1.5px, transparent 2px), radial-gradient(circle, #8a6236 1px, transparent 2px); background-size: 2.4rem 2.4rem; background-position: 0 0, 1.2rem 1.2rem; animation: fall 9s linear infinite; }
-#glass .fog { left: -10%; right: -10%; height: 1.1rem; border-radius: 1rem; background: #4b3419; opacity: .75; animation: sway 24s ease-in-out infinite alternate; }
+#glass .rain { background-image: linear-gradient(to bottom, transparent 55%, #9c6d38 55%); background-size: 1.3em 2.4em; -webkit-mask-image: repeating-linear-gradient(to right, #000 0, #000 1px, transparent 1px, transparent 1.3em); mask-image: repeating-linear-gradient(to right, #000 0, #000 1px, transparent 1px, transparent 1.3em); animation: pour 1.3s linear infinite; }
+#glass .far { opacity: .45; margin-left: .6em; margin-top: 1.1em; animation-duration: 2.1s; }
+#glass .snow { background-image: radial-gradient(circle, #b98a52 1.5px, transparent 2px), radial-gradient(circle, #8a6236 1px, transparent 2px); background-size: 2.4em 2.4em; background-position: 0 0, 1.2em 1.2em; animation: fall 9s linear infinite; }
+#glass .fog { left: -10%; right: -10%; height: 1.1em; border-radius: 1em; background: #4b3419; opacity: .75; animation: sway 24s ease-in-out infinite alternate; }
 @keyframes twinkle { 50% { opacity: .25; } }
-@keyframes drift { from { transform: translateX(-9rem); } to { transform: translateX(20rem); } }
-@keyframes fall { to { transform: translateY(2.4rem); } }
-@keyframes pour { from { transform: rotate(12deg) translateY(0); } to { transform: rotate(12deg) translateY(2.4rem); } }
-@keyframes sway { from { transform: translateX(-1.5rem); } to { transform: translateX(1.5rem); } }
+@keyframes drift { from { transform: translateX(-9em); } to { transform: translateX(20em); } }
+@keyframes fall { to { transform: translateY(2.4em); } }
+@keyframes pour { from { transform: rotate(12deg) translateY(0); } to { transform: rotate(12deg) translateY(2.4em); } }
+@keyframes sway { from { transform: translateX(-1.5em); } to { transform: translateX(1.5em); } }
 @media (prefers-reduced-motion: reduce) { #glass div { animation: none !important; } }
 
-#sun { display: flex; align-items: center; color: var(--soft); font-size: 1.5rem; }
-#sun span { white-space: nowrap; }
-#track { position: relative; flex: 1; height: 1px; margin: 0 1.2rem; background: var(--faint); }
-#track i { position: absolute; top: -.4rem; width: .8rem; height: .8rem; margin-left: -.4rem; border-radius: 50%; background: var(--ink); }
-#days { display: flex; border-top: 1px solid var(--line); padding-top: .8rem; margin-top: .9rem; }
+#days { display: flex; }
 .day { flex: 1; text-align: center; color: var(--soft); font-size: 1.3rem; }
 .day svg { width: 3rem; height: 3rem; display: block; margin: .1rem auto; }
 .day b { font-weight: 500; font-size: 1.7rem; color: var(--ink); margin-right: .4rem; }
@@ -81,11 +91,24 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
 #place { background: none; border: 0; padding: .8rem 1rem .8rem 0; margin: -.8rem 0; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #status.bad { color: #d8683a; }
 
-.wide #main { padding-right: 36rem; }
-.wide #dial { position: absolute; right: 1rem; top: 50%; margin: -16.75rem 0 0; }
-.wide #cond { font-size: 3.9rem; }
+.wide #head { display: flex; flex-wrap: wrap; align-items: baseline; }
+.wide #cond { font-size: 3.6rem; margin: 0 1.6rem 0 0; order: 1; }
+.wide #temp { font-size: 2.2rem; order: 2; flex: 1; }
+.wide #top { order: 3; }
+.wide #next { order: 4; width: 100%; font-size: 1.5rem; }
+.wide #dials { flex-wrap: nowrap; justify-content: space-between; }
+.wide .dial { width: 19.6rem; height: 19.6rem; }
+.wide #baro { width: 21.6rem; height: 21.6rem; margin: 0; order: 2; }
+.wide #sunny { order: 3; }
+.wide #tide { order: 1; }
+.wide #glass { font-size: .59rem; }
+.wide .day { display: flex; align-items: center; justify-content: center; }
+.wide .day svg { width: 2.2rem; height: 2.2rem; margin: 0 .5rem; }
+.wide .day b { font-size: 1.5rem; }
+.wide .day span { display: none; }
+.wide #foot { margin-top: .4rem; }
 
-#setup { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #000; padding: 2.4rem 2rem; overflow: auto; -webkit-overflow-scrolling: touch; }
+#setup { position: absolute; top: 0; right: 0; bottom: 0; left: 0; background: #0b0603; padding: 2.4rem 2rem; overflow: auto; -webkit-overflow-scrolling: touch; }
 @supports (padding: env(safe-area-inset-top)) { #setup { padding-top: calc(2.4rem + env(safe-area-inset-top)); padding-left: calc(2rem + env(safe-area-inset-left)); padding-right: calc(2rem + env(safe-area-inset-right)); } }
 #setup h1 { font-size: 2.4rem; font-weight: 500; margin-bottom: 1.4rem; }
 #setup p { color: #a27440; font-size: 1.4rem; line-height: 1.4; margin: .8rem 0 0; }
@@ -100,15 +123,19 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
 </style>
 </head>
 <body>
+<div id="wood"></div>
 <div id="frame">
   <div id="main" class="off">
-    <div>
+    <div id="head">
       <div id="top"><div id="clock"></div><div id="date"></div></div>
       <div id="cond"></div><div id="temp"></div><div id="next"></div>
     </div>
-    <div id="dial"><div id="glass"></div><div id="face"></div></div>
+    <div id="dials">
+      <div class="dial" id="baro"><div id="case"></div><div id="glass"></div><div id="face"></div></div>
+      <div class="dial" id="tide"></div>
+      <div class="dial" id="sunny"></div>
+    </div>
     <div>
-      <div id="sun"><span id="rise"></span><div id="track"></div><span id="set"></span></div>
       <div id="days"></div>
       <div id="foot"><button id="place" type="button"></button><span id="status"></span></div>
     </div>
@@ -210,6 +237,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     if (!place) return;
     var mine = ++seq;
     timer = setTimeout(refresh, REFRESH);
+    getTide();
     get(url(), function (j) {
       if (mine !== seq) return;
       if (!j.current || !j.daily || !j.hourly) return retry();
@@ -220,48 +248,141 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
   }
   function retry() { clearTimeout(timer); timer = setTimeout(refresh, RETRY); if (data) tick(); else { show('main', true); txt('status', 'No connection, retrying'); $('status').className = 'bad'; } }
 
-  function polar(deg, r) { var a = deg * Math.PI / 180; return [(170 + r * Math.sin(a)).toFixed(1), (170 - r * Math.cos(a)).toFixed(1)]; }
+  function polar(deg, r) { var a = deg * Math.PI / 180; return [(150 + r * Math.sin(a)).toFixed(1), (150 - r * Math.cos(a)).toFixed(1)]; }
   function tickAt(deg, r1, r2, w, color) { return '<path d="M' + polar(deg, r1) + 'L' + polar(deg, r2) + '" stroke="' + color + '" stroke-width="' + w + '" stroke-linecap="round"/>'; }
+  function ring(r, color, w, fill) { return '<circle cx="150" cy="150" r="' + r + '" fill="' + (fill || 'none') + '" stroke="' + color + '" stroke-width="' + w + '"/>'; }
+  function arcAt(id, r, under) { return '<path id="' + id + '" fill="none" d="' + (under ? 'M' + (150 - r) + ' 150A' + r + ' ' + r + ' 0 0 0 ' + (150 + r) + ' 150' : 'M150 ' + (150 + r) + 'A' + r + ' ' + r + ' 0 0 1 150 ' + (150 - r) + 'A' + r + ' ' + r + ' 0 0 1 150 ' + (150 + r)) + '"/>'; }
+  function curved(id, at, cls, t) { return '<text class="' + cls + '"><textPath xlink:href="#' + id + '" startOffset="' + at + '%">' + t + '</textPath></text>'; }
+  // A brass case with a dark enamel face, shared by all three instruments. Every gradient has its own id.
+  function brass(id) {
+    var o = '<g class="case"><defs><linearGradient id="' + id + 'b" x1="0.15" y1="0" x2="0.85" y2="1"><stop offset="0" stop-color="#b98243"/><stop offset=".22" stop-color="#6f4b22"/><stop offset=".5" stop-color="#a87238"/><stop offset=".75" stop-color="#4d3316"/><stop offset="1" stop-color="#8a5f2d"/></linearGradient>' +
+      '<linearGradient id="' + id + 'c" x1="0.85" y1="1" x2="0.15" y2="0"><stop offset="0" stop-color="#94662f"/><stop offset=".5" stop-color="#4a3115"/><stop offset="1" stop-color="#2a1b0b"/></linearGradient>' +
+      '<radialGradient id="' + id + 'f"><stop offset="0" stop-color="#1b110a"/><stop offset="1" stop-color="#0d0805"/></radialGradient></defs>' +
+      '<circle cx="150" cy="153" r="147" fill="#000" opacity=".5"/>' + ring(141.5, 'url(#' + id + 'b)', 11) + ring(134, 'url(#' + id + 'c)', 5) + ring(147, '#1e1208', 1) + ring(131.5, '#050302', 1.5, 'url(#' + id + 'f)');
+    return o + '</g>';
+  }
+  // A brass pointer with a ring near the tip, like the hands on old ship's clocks.
+  function hand(deg, len) {
+    return '<g transform="rotate(' + deg.toFixed(1) + ' 150 150)"><path d="M147.500 150L149 ' + (150 - len * .66) + 'H151L152.500 150L153.500 166H146.500Z" fill="var(--hot)"/>' +
+      '<circle cx="150" cy="' + (150 - len * .72) + '" r="' + len * .06 + '" fill="none" stroke="var(--hot)" stroke-width="2.500"/><path d="M147 ' + (150 - len * .77) + 'L150 ' + (150 - len) + 'L153 ' + (150 - len * .77) + 'Z" fill="var(--hot)"/></g>' +
+      '<circle cx="150" cy="150" r="7" fill="var(--ink)"/><circle cx="150" cy="150" r="2.500" fill="#1b110a"/>';
+  }
+  function put(id, o) { $(id).innerHTML = '<svg viewBox="0 0 300 300" aria-hidden="true">' + o + '</svg>'; }
 
-  // Barometer. The hand is the pressure now. The fainter "set hand" is where it stood three hours ago,
-  // which is how a ship's officer reads the trend. Pressure is always the sea-level figure, because the
-  // words on the dial mean nothing without that correction. Scale: 28.8 to 30.8 inHg over 240 degrees.
-  var WORDS = [['STORMY', 29.0], ['RAIN', 29.4], ['CHANGE', 29.8], ['FAIR', 30.2], ['VERY DRY', 30.6]];
+  var WORDS = [['STORMY', 29.0], ['RAIN', 29.4], ['CHANGE', 29.8], ['FAIR', 30.2], ['SET FAIR', 30.6]];
   function angle(inhg) { return Math.max(-120, Math.min(120, (inhg - 28.8) / 2 * 240 - 120)); }
-  // Hygrometer, along the bottom of the same dial: 0% at the left, 100% at the right.
+  // Humidity runs along the bottom of the barometer: 0% at the left, 100% at the right.
   function damp(rh) { return 180 + 48 - rh * .96; }
 
+  // The big hand points at the weather, not at the raw pressure. High pressure does not stop rain on a
+  // ridge, so the hand starts from the pressure, leans the way the pressure is moving, and is then held
+  // to what is falling now and what is due in the next six hours. Pressure has its own scale and marker.
+  function outlook(now, change) {
+    var c = data.current, k = c.weather_code, h = data.hourly, t = Date.now() / 1000, v = now + change * 1.5, soon = false, i;
+    if (k >= 95) return 29.0;
+    if (k === 65 || k === 67 || k === 82) return 29.2;
+    if (wet(k)) return 29.4;
+    if (h.weather_code) for (i = 0; i < h.time.length; i++) if (h.time[i] > t && h.time[i] <= t + 6 * 3600 && wet(h.weather_code[i]) && h.precipitation_probability[i] >= 50) soon = true;
+    if (soon) return Math.min(v, 29.6);
+    if (k === 3 || k === 45 || k === 48) v = Math.min(v, 29.9);
+    return Math.max(v, 29.7);
+  }
+
   function dial() {
-    var c = data.current, h = data.hourly, p = c.pressure_msl, rh = c.relative_humidity_2m, then = null, i, a, best, o;
+    var c = data.current, h = data.hourly, p = c.pressure_msl, rh = c.relative_humidity_2m, then = null, i, a, best = 0, o, q;
     for (i = 0; i < h.time.length; i++) if (h.time[i] <= c.time - 3 * 3600 && num(h.pressure_msl[i])) then = h.pressure_msl[i];
     var now = num(p) ? p * .02953 : null, was = num(then) ? then * .02953 : null;
-    o = '<defs><path id="rim" d="M170 272A102 102 0 0 1 170 68A102 102 0 0 1 170 272"/><path id="low" d="M41 170A129 129 0 0 0 299 170"/></defs>' +
-      '<circle cx="170" cy="170" r="167" fill="none" stroke="var(--faint)" stroke-width="3"/><circle cx="170" cy="170" r="161" fill="none" stroke="var(--line)" stroke-width="1"/>' +
-      '<circle cx="170" cy="170" r="88" fill="none" stroke="var(--faint)" stroke-width="1.5"/>';
-    for (i = 0; i <= 40; i++) { a = -120 + i * 6; o += tickAt(a, i % 10 === 4 ? 143 : i % 2 ? 151 : 148, 156, i % 10 === 4 ? 2.5 : 1, i % 2 ? 'var(--faint)' : 'var(--soft)'); }
+    put('case', brass('ba')); o = '<g class="case">' + ring(73, 'url(#bab)', 3) + '</g><defs>' + arcAt('rim', 85) + arcAt('low', 109, true) + '</defs>';
+    for (i = 0; i <= 40; i++) { a = -120 + i * 6; o += tickAt(a, i % 10 === 4 ? 118 : i % 2 ? 124 : 121, 128, i % 10 === 4 ? 2.5 : 1, i % 2 ? 'var(--faint)' : 'var(--soft)'); }
     [29, 29.5, 30, 30.5].forEach(function (v) {
-      var q = polar(angle(v), 131);
-      o += '<text x="' + q[0] + '" y="' + q[1] + '" dy="4" text-anchor="middle">' + (metric ? Math.round(v / .02953) : v) + '</text>';
+      q = polar(angle(v), 109);
+      o += '<text x="' + q[0] + '" y="' + q[1] + '" dy="4">' + (metric ? Math.round(v / .02953) : v) + '</text>';
     });
-    best = 0; WORDS.forEach(function (w, k) { if (now !== null && Math.abs(w[1] - now) < Math.abs(WORDS[best][1] - now)) best = k; });
-    WORDS.forEach(function (w, k) {
-      o += '<text class="word' + (now !== null && k === best ? ' on' : '') + '" text-anchor="middle"><textPath xlink:href="#rim" startOffset="' + ((angle(w[1]) + 180) / 3.6).toFixed(2) + '%">' + w[0] + '</textPath></text>';
-    });
-    // Humidity scale fills from the dry end.
-    for (i = 0; i <= 20; i++) o += tickAt(damp(i * 5), 146, 156, 3.5, num(rh) && i * 5 <= rh + 2.5 ? 'var(--ink)' : 'var(--line)');
-    var feel = !num(rh) ? -1 : rh < 35 ? 0 : rh < 70 ? 1 : 2;
-    ['DRY', 'HUMIDITY ' + (num(rh) ? Math.round(rh) + '%' : '--'), 'DAMP'].forEach(function (w, k) {
-      o += '<text class="word' + (k !== 1 && k === feel ? ' on' : '') + '" text-anchor="middle"><textPath xlink:href="#low" startOffset="' + [27, 50, 73][k] + '%">' + w + '</textPath></text>';
-    });
+    var v = now === null ? null : outlook(now, was === null ? 0 : now - was);
+    WORDS.forEach(function (w, k) { if (v !== null && Math.abs(w[1] - v) < Math.abs(WORDS[best][1] - v)) best = k; });
+    WORDS.forEach(function (w, k) { o += curved('rim', ((angle(w[1]) + 180) / 3.6).toFixed(2), 'word' + (v !== null && k === best ? ' on' : ''), k === 1 && sky(c.weather_code)[1] === 'snow' ? 'SNOW' : w[0]); });
+    for (i = 0; i <= 20; i++) o += tickAt(damp(i * 5), 119, 128, 3.2, num(rh) && i * 5 <= rh + 2.5 ? 'var(--ink)' : 'var(--faint)');
+    o += curved('low', 27, 'word', 'DRY') + curved('low', 50, 'word on', num(rh) ? Math.round(rh) + '%' : '--') + curved('low', 72, 'word', 'DAMP');
     if (now !== null) {
-      if (was !== null) o += '<g transform="rotate(' + angle(was).toFixed(1) + ' 170 170)"><path d="M170 170V34" stroke="var(--soft)" stroke-width="1.5" stroke-dasharray="1 5" stroke-linecap="round"/><circle cx="170" cy="31" r="3.5" fill="none" stroke="var(--soft)" stroke-width="1.5"/></g>';
-      o += '<g transform="rotate(' + angle(now).toFixed(1) + ' 170 170)"><path d="M168.500 196L167.500 170L170 18L172.500 170L171.500 196Z" fill="var(--hot)"/><circle cx="170" cy="200" r="5" fill="none" stroke="var(--hot)" stroke-width="2"/></g>' +
-        '<circle cx="170" cy="170" r="6" fill="var(--hot)"/><circle cx="170" cy="170" r="2" fill="#000"/>';
+      if (was !== null) o += '<g transform="rotate(' + angle(was).toFixed(1) + ' 150 150)"><circle cx="150" cy="24" r="3.500" fill="#0d0805" stroke="var(--soft)" stroke-width="1.500"/></g>';
+      o += '<g transform="rotate(' + angle(now).toFixed(1) + ' 150 150)"><path d="M150 34L144.500 20H155.500Z" fill="var(--hot)"/></g>' + hand(angle(v), 104);
       var d = then === null ? 0 : p - then, m = Math.abs(d);
-      o += '<text class="big" x="170" y="225" text-anchor="middle">' + (then === null ? '' : m < 1 ? 'Steady' : (d > 0 ? 'Rising' : 'Falling') + (m >= 3.5 ? ' fast' : '')) + '</text>' +
-        '<text x="170" y="242" text-anchor="middle">' + (metric ? Math.round(p) + ' hPa' : now.toFixed(2) + ' in') + '</text>';
+      o += '<text class="big" x="150" y="194">' + (metric ? Math.round(p) : now.toFixed(2)) + '</text>' +
+        '<text class="mid" x="150" y="210">' + (then === null ? '' : m < 1 ? 'steady' : (d > 0 ? 'rising' : 'falling') + (m >= 3.5 ? ' fast' : '')) + '</text>';
     }
-    $('face').innerHTML = '<svg viewBox="0 0 340 340" aria-hidden="true">' + o + '</svg>';
+    put('face', o);
+  }
+
+  // Tide clock: high at the top, low at the bottom, falling down the right side and rising up the left.
+  function tideDial(now) {
+    var o = brass('ti') + '<defs>' + arcAt('tr', 88) + arcAt('tl', 107, true) + '</defs>', t = tide && tide.list, i, a = null, b = null, f, y, g;
+    for (i = 0; t && i < t.length; i++) { if (t[i].t <= now) a = t[i]; else { b = t[i]; break; } }
+    if (a && b) {
+      // The sea in the lower part of the face stands as high as the tide does now.
+      f = (now - a.t) / (b.t - a.t);
+      var lvl = (a.high ? 1 : 0) + ((b.high ? 1 : 0) - (a.high ? 1 : 0)) * (1 - Math.cos(Math.PI * f)) / 2;
+      y = 222 - 118 * lvl; g = 'M20 ' + y;
+      for (i = 0; i < 9; i++) g += 'q8 -7 16 0t16 0';
+      o += '<defs><clipPath id="tc"><circle cx="150" cy="150" r="72"/></clipPath></defs>' + ring(73, 'var(--faint)', 1.5) + '<g clip-path="url(#tc)"><path d="' + g + 'V300H20Z" fill="#3a2612"/><path d="' + g + '" fill="none" stroke="var(--soft)" stroke-width="2"/></g>';
+    }
+    for (i = 0; i < 24; i++) o += tickAt(i * 15, i % 12 ? i % 6 ? 123 : 119 : 115, 128, i % 12 ? 1.2 : 3, i % 6 ? 'var(--faint)' : 'var(--soft)');
+    o += curved('tr', 50, 'tt', 'HIGH TIDE') + curved('tl', 50, 'tt', 'LOW TIDE');
+    if (a && b) {
+      a = (a.high ? 0 : 180) + 180 * f;
+      // Keep the words clear of the hand.
+      o += '<text class="tb" x="150" y="' + (Math.abs(a - 180) < 62 ? 126 : 192) + '">' + (b.high ? 'High ' : 'Low ') + time(b.t).replace(' ', '').toLowerCase().replace('m', '') + '</text>' + hand(a, 104);
+    } else o += '<text class="tb" x="150" y="157">' + (tide && tide.none ? 'No tide here' : 'No tide data') + '</text>';
+    put('tide', o);
+  }
+
+  // Sun dial: a 24-hour face with noon at the top. The bright arc is daylight.
+  function sunDial(now) {
+    var n = today(), r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n], o = brass('su'), i, a;
+    function at(sec) { var d = local(sec); return (d.getUTCHours() * 60 + d.getUTCMinutes()) / 4 - 180; }
+    function band(from, to, w, color) { var span = ((to - from) % 360 + 360) % 360; return '<path d="M' + polar(from, 108) + 'A108 108 0 ' + (span > 180 ? 1 : 0) + ' 1 ' + polar(to, 108) + '" fill="none" stroke="' + color + '" stroke-width="' + w + '"/>'; }
+    for (i = 0; i < 24; i++) o += tickAt(i * 15, i % 6 ? 124 : 120, 129, i % 6 ? 1.2 : 3, i % 6 ? 'var(--faint)' : 'var(--soft)');
+    if (num(r) && num(s)) {
+      o += band(at(s), at(r), 6, 'var(--line)') + '<g class="case">' + band(at(r), at(s), 14, '#8a5c2a') + '</g>';
+      [[r, 1], [s, 1]].forEach(function (q) { o += tickAt(at(q[0]), 98, 118, 3, 'var(--hot)'); });
+    }
+    // The sun, or the moon after dark, travels round the rim.
+    a = polar(at(now), 108);
+    o += num(r) && num(s) && now >= r && now <= s ? '<circle cx="' + a[0] + '" cy="' + a[1] + '" r="13" fill="var(--hot)" stroke="#0d0805" stroke-width="4"/>'
+      : '<g transform="translate(' + a + ')"><circle r="14" fill="#0d0805"/><path d="M4 -11A12 12 0 1 0 11 5A10 10 0 0 1 4 -11Z" fill="var(--hot)"/></g>';
+    [['SUNRISE', r, 113], ['SUNSET', s, 173]].forEach(function (q) {
+      o += '<text class="ts" x="150" y="' + q[2] + '">' + q[0] + '</text><text class="tb" x="150" y="' + (q[2] + 28) + '">' + (num(q[1]) ? time(q[1]).replace(' ', '').toLowerCase().replace('m', '') : '--') + '</text>';
+    });
+    o += '<path d="M112 153H188" stroke="var(--faint)" stroke-width="1.500"/>';
+    put('sunny', o);
+  }
+
+  // Tide times come from NOAA, for the tide station nearest to this spot. The phone works out which one.
+  var tide = load('wx.tide');
+  function getTide() {
+    if (!place) return;
+    var id = place.lat + ',' + place.lon;
+    if (tide && tide.id !== id) tide = null;
+    if (tide && (tide.none || Date.now() - tide.fetched < 6 * 3600000)) return;
+    if (tide && tide.station) return tideTimes(id, tide.station);
+    get('https://api.tidesandcurrents.noaa.gov/mdapi/prod/webapi/stations.json?type=tidepredictions', function (j) {
+      var best = null, near = 1e9, k = Math.cos(place.lat * Math.PI / 180);
+      (j.stations || []).forEach(function (x) { var a = x.lat - place.lat, b = (x.lng - place.lon) * k, d = a * a + b * b; if (d < near) { near = d; best = x; } });
+      // Farther than about 100 miles from any station, there is no tide to show.
+      if (!best || Math.sqrt(near) * 69 > 100) { tide = { id: id, none: true }; save('wx.tide', tide); if (data) tideDial(Date.now() / 1000); return; }
+      tideTimes(id, best.id);
+    }, function () {});
+  }
+  function tideTimes(id, station) {
+    var d = new Date(Date.now() - 86400000), day = d.getUTCFullYear() + two(d.getUTCMonth() + 1) + two(d.getUTCDate());
+    get('https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?product=predictions&application=weather_display&datum=MLLW&interval=hilo&units=english&time_zone=gmt&format=json&range=168&begin_date=' + day + '&station=' + station, function (j) {
+      if (!j.predictions || !j.predictions.length || id !== place.lat + ',' + place.lon) return;
+      tide = { id: id, station: station, fetched: Date.now(), list: j.predictions.map(function (x) {
+        var m = x.t.match(/\d+/g);
+        return { t: Date.UTC(+m[0], m[1] - 1, +m[2], +m[3], +m[4]) / 1000, high: x.type.charAt(0) === 'H' };
+      }) };
+      save('wx.tide', tide);
+      if (data) tideDial(Date.now() / 1000);
+    }, function () {});
   }
 
   // The sky in the middle of the dial.
@@ -324,7 +445,6 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     txt('temp', deg(c.temperature_2m) + (num(c.apparent_temperature) ? ', ' + feel(c.apparent_temperature) : '') + (num(w) && w >= 24 ? (w >= 40 ? ' and windy' : ' and breezy') : ''));
     txt('next', next());
     dial();
-    txt('rise', 'Sunrise ' + (n < 0 ? '--' : time(D.sunrise[n]))); txt('set', 'Sunset ' + (n < 0 ? '--' : time(D.sunset[n])));
     for (i = n; n >= 0 && i < D.time.length && i < n + 5; i++) {
       var ahead = i === n ? restOfToday() : null, r = ahead ? ahead.p : D.precipitation_probability_max[i], k = sky(ahead ? ahead.c : D.weather_code[i])[1];
       html += '<div class="day">' + (i === n ? 'Today' : DAYS[local(D.time[i] + 43200).getUTCDay()]) + icon(k) +
@@ -333,10 +453,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     $('days').innerHTML = html;
     tick();
   }
-  function track(now) {
-    var n = today(), r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n];
-    $('track').innerHTML = num(r) && num(s) && now >= r && now <= s ? '<i style="left:' + (100 * (now - r) / (s - r)).toFixed(1) + '%"></i>' : '';
-  }
+  function hands(now) { tideDial(now); sunDial(now); glass(now); }
   function isNight(now, h) {
     var n = data ? today() : -1, r = n < 0 ? null : data.daily.sunrise[n], s = n < 0 ? null : data.daily.sunset[n];
     return num(r) && num(s) ? now < r || now > s : h >= 18 || h < 7;
@@ -351,23 +468,23 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
       // Move the picture a few pixels each minute so that nothing burns into the screen.
       var m = Math.floor(now / 60), dx = [0, 2, 4, 2, 0, -2, -4, -2][m % 8], dy = [0, 2, 3, 2, 0, -2, -3, -2][Math.floor(m / 8) % 8];
       $('main').style.webkitTransform = $('main').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
-      $('frame').className = h >= 22 || h < 6 ? 'late' : isNight(now, h) ? 'night' : '';
-      if (data) { track(now); glass(now); txt('next', next()); }
+      $('wood').className = $('frame').className = h >= 22 || h < 6 ? 'late' : isNight(now, h) ? 'night' : '';
+      if (data) { dial(); hands(now); txt('next', next()); }
     }
     if (place) txt('place', place.name + (data && num(data.elevation) ? ' · ' + (metric ? Math.round(data.elevation) + ' m' : String(Math.round(data.elevation * 3.28084 / 10) * 10).replace(/(\d)(\d{3})$/, '$1,$2') + ' ft') : ''));
     if (!data) return;
     var k = key(now); if (lastDay !== k) { lastDay = k; draw(); return; }
-    if (!$('glass').innerHTML) { track(now); glass(now); }
+    if (!$('glass').innerHTML) hands(now);
     var old = Date.now() - data.fetched > STALE;
     txt('status', old ? 'Offline since ' + time(data.fetched / 1000) : 'Open-Meteo · ' + time(data.fetched / 1000));
     $('status').className = old ? 'bad' : '';
   }
 
-  // Everything is sized in rem. One rem is 10px on a 375 x 700 screen.
+  // Everything is sized in rem. One rem is 10px on a 375 x 735 screen.
   function fit() {
     var w = $('frame').clientWidth, h = $('frame').clientHeight, wide = w > h;
     document.body.className = wide ? 'wide' : '';
-    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : 375), h / (wide ? 350 : 700)) + 'px';
+    document.documentElement.style.fontSize = 10 * Math.min(w / (wide ? 667 : 375), h / (wide ? 350 : 735)) + 'px';
   }
 
   var lock = null;
@@ -376,7 +493,7 @@ button, input { font: inherit; color: inherit; border-radius: 0; -webkit-appeara
     navigator.wakeLock.request('screen').then(function (l) { lock = l; l.addEventListener('release', function () { lock = null; }); }, function () {});
   }
 
-  function choose(p) { place = p; save('wx.place', p); data = null; $('glass').innerHTML = $('face').innerHTML = ''; $('glass').removeAttribute('data-k'); show('setup', false); txt('status', 'Loading'); $('status').className = ''; show('main', true); $('q').blur(); refresh(); tick(); }
+  function choose(p) { place = p; save('wx.place', p); data = null; $('glass').innerHTML = $('face').innerHTML = $('tide').innerHTML = $('sunny').innerHTML = ''; $('glass').removeAttribute('data-k'); show('setup', false); txt('status', 'Loading'); $('status').className = ''; show('main', true); $('q').blur(); refresh(); tick(); }
   function setup() { show('setup', true); show('close', !!place); $('hits').innerHTML = ''; txt('msg', ''); unitLabel(); elevation(); }
   function elevation() { show('ef', !!place); $('el').value = ''; $('el').placeholder = 'Elevation in ' + (metric ? 'metres' : 'feet') + (data && num(data.elevation) ? ', now ' + Math.round(metric ? data.elevation : data.elevation * 3.28084) : ''); }
   function unitLabel() { txt('unit', metric ? 'Use °F and inHg' : 'Use °C and hPa'); }
