@@ -441,10 +441,10 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
     var home = vec(40.7, -74), h = pr(home);
     FX.forEach(function (f, n) {
       var v = fx && fx.v[f.c]; if (!v) return;
-      var to = vec(f.y, f.x), e = pr(to), cc = v.p >= 0 ? UP : DOWN, k, q, m, prev = null, w = (t / 3200 + n * 0.37) % 1;
+      var to = vec(f.y, f.x), far = Math.acos(home[0] * to[0] + home[1] * to[1] + home[2] * to[2]), e = pr(to), cc = v.p >= 0 ? UP : DOWN, k, q, m, prev = null, w = (t / 3200 + n * 0.37) % 1;
       g.lineWidth = 1;
       for (k = 0; k <= 32; k++) {
-        q = k / 32; m = [0, 1, 2].map(function (j) { return home[j] * (1 - q) + to[j] * q; });
+        q = k / 32; m = [0, 1, 2].map(function (j) { return home[j] * Math.sin((1 - q) * far) + to[j] * Math.sin(q * far); });
         var len = Math.sqrt(m[0] * m[0] + m[1] * m[1] + m[2] * m[2]) || 1, up = 1 + 0.3 * Math.sin(Math.PI * q);
         var o = pr(m.map(function (z) { return z / len * up; }));
         if (prev && (o[2] > 0 || prev[2] > 0)) {
