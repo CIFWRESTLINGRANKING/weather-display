@@ -45,9 +45,9 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
 <label for="key">Finnhub key</label>
 <input type="text" id="key" autocapitalize="off" autocorrect="off" spellcheck="false">
 <p>Free at <a href="https://finnhub.io/register" target="_blank" rel="noopener">finnhub.io/register</a>. It brings in the live prices and news. Until it's here, stock prices and headlines are samples.</p>
-<label for="hold">Your stocks</label>
+<label for="hold">Your stocks and crypto</label>
 <textarea id="hold" autocapitalize="characters" autocorrect="off" spellcheck="false" placeholder="None added yet. Type yours, for example:&#10;XYZ 10"></textarea>
-<p>One per line: the symbol, then how many shares if you like. This list is saved only on this phone. Share counts never leave it.</p>
+<p>One per line: the symbol, then how many you own. For coins, use BTC, ETH, SOL, XRP, DOGE, ADA, AVAX, BCH, XLM or SHIB. This list is saved only on this phone. The amounts never leave it.</p>
 <label class="ck"><input type="checkbox" id="usd">Show my dollar amounts on screen</label>
 <label for="bri">Brightness</label>
 <select id="bri"><option value="auto">Dims itself at night</option><option value="full">Always full</option><option value="low">Always dim</option></select>
@@ -65,6 +65,9 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
     { s: 'SPY', n: 'S&P 500', ring: 'S&P' }
   ];
   var BIG = ['AAPL', 'MSFT', 'NVDA', 'AMZN', 'GOOGL', 'META', 'TSLA', 'BRK.B', 'JPM', 'V', 'WMT', 'XOM', 'UNH', 'AMD', 'NFLX', 'COST'];
+  // Coins come live from Coinbase, all day and all week, with no key. Their change is over the last 24 hours.
+  var COINS = ['BTC', 'ETH', 'SOL', 'XRP', 'DOGE', 'ADA', 'AVAX', 'BCH', 'XLM', 'SHIB'], COIN_FEED = 'wss://ws-feed.exchange.coinbase.com';
+  function isCoin(s) { return COINS.indexOf(s) >= 0; }
   // Movers are picked from these household names, so penny stocks don't take over the row.
   var MOVERS = ('AAPL MSFT NVDA AMZN GOOGL META TSLA BRK.B JPM V WMT XOM UNH AMD NFLX COST AVGO LLY MA HD PG JNJ ORCL BAC KO PEP CRM ADBE CSCO INTC QCOM MU ' +
     'TXN AMAT IBM GE BA CAT DE LMT RTX NOC GM F UBER ABNB DIS CMCSA T VZ TMUS NKE SBUX MCD TGT LOW PFE MRK ABBV MRNA CVX COP OXY GS MS WFC C SCHW COIN HOOD ' +
@@ -101,17 +104,19 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
   function setup() {
     holds = parseHold(cfg.hold); sample = !cfg.key; problem = ''; bad = {};
     ring = holds.map(function (h) { return { s: h.s, mine: true, n: h.n }; });
-    BIG.forEach(function (s) {
+    COINS.slice(0, 3).concat(BIG).forEach(function (s) {
       if (ring.length < 16 && !ring.some(function (r) { return r.s === s; })) ring.push({ s: s });
     });
+    var was = Q;
     if (sample) { Q = {}; hist = {}; makeSamples(); }
     else { Q = load('q', {}); hist = load('hist', {}); news = load('news', []); }
+    COINS.forEach(function (c) { if (was[c]) Q[c] = was[c]; else delete Q[c]; });
     ring.forEach(function (r) { r.v = 0; });
     tapes.price.key = tapes.news.key = '';
   }
   function symbols() {
     var seen = {};
-    return INDEX.map(function (i) { return i.s; }).concat(ring.map(function (r) { return r.s; })).filter(function (s) { return seen[s] ? false : (seen[s] = 1); });
+    return INDEX.map(function (i) { return i.s; }).concat(ring.map(function (r) { return r.s; })).filter(function (s) { return seen[s] || isCoin(s) ? false : (seen[s] = 1); });
   }
   function makeSamples() {
     symbols().concat(MOVERS).forEach(function (s, i) {
@@ -128,7 +133,7 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
     var newest = 0, seen = {};
     INDEX.forEach(function (i) { if (Q[i.s]) newest = Math.max(newest, Q[i.s].t); });
     return MOVERS.concat(ring.map(function (r) { return r.s; })).filter(function (s) {
-      if (seen[s] || !Q[s] || !Q[s].pc || Q[s].t < newest - 16 * 3600000) return false;
+      if (seen[s] || isCoin(s) || !Q[s] || !Q[s].pc || Q[s].t < newest - 16 * 3600000) return false;
       return (seen[s] = 1);
     }).sort(function (a, b) { return Math.abs(pct(b)) - Math.abs(pct(a)); }).slice(0, 10);
   }
@@ -253,6 +258,8 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
     get('https://api.frankfurter.dev/v2/rates?base=usd&from=' + from + '&quotes=' + FX.map(function (f) { return f.c.toLowerCase(); }).join(','), function (rows) {
       var by = {}, out = {}, day = '';
       if (!rows.forEach) return;
+      // Weekend rows barely move, so Saturday and Sunday keep showing Friday's change.
+      rows = rows.filter(function (r) { var d = new Date(r.date + 'T12:00:00Z').getUTCDay(); return d > 0 && d < 6; });
       rows.forEach(function (r) { (by[r.quote] = by[r.quote] || []).push(r); });
       FX.forEach(function (f) {
         var a = by[f.c]; if (!a) return;
@@ -303,6 +310,41 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
       wsUp = 0; wsAt = Date.now() + wsWait;
     };
   }
+  var cs = null, csAt = 0, csWait = 4000, csLast = 0, coinPoll = 0, coinTurn = 0;
+  function coinQuote(c, last, open, hi, lo) {
+    last = +last; open = +open;
+    if (!last || !open) return;
+    if (Q[c] && Q[c].c !== last) pulse(c, last > Q[c].c);
+    Q[c] = { c: last, pc: open, h: Math.max(+hi, last), l: Math.min(+lo, last), t: Date.now() };
+  }
+  function coins() {
+    var now = Date.now();
+    if (document.hidden) return;
+    COINS.forEach(function (c) { if (Q[c] && now - Q[c].t > 1200000) delete Q[c]; });
+    // A socket that has gone quiet is dead, even if it never said so.
+    if (cs && now - csLast > 45000) { var o = cs; cs = null; csAt = now + csWait; try { o.close(); } catch (e) {} }
+    if (!cs && now >= csAt) {
+      var w;
+      try { w = new WebSocket(COIN_FEED); } catch (e) { csAt = now + 300000; }
+      if (w) {
+        cs = w; csLast = now;
+        w.onopen = function () { w.send(JSON.stringify({ type: 'subscribe', product_ids: COINS.map(function (c) { return c + '-USD'; }), channels: ['ticker_batch'] })); };
+        w.onmessage = function (e) {
+          var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+          if (w !== cs) return;
+          csLast = Date.now();
+          if (m.type === 'ticker') { csWait = 4000; coinQuote(String(m.product_id).split('-')[0], m.price, m.open_24h, m.high_24h, m.low_24h); }
+        };
+        w.onclose = w.onerror = function () { if (w !== cs) return; cs = null; csWait = Math.min(300000, csWait * 2); csAt = Date.now() + csWait; };
+      }
+    }
+    // Plain requests fill in any coin the live feed hasn't covered for a minute.
+    if (now < coinPoll) return;
+    var c = COINS[coinTurn++ % COINS.length];
+    if (Q[c] && now - Q[c].t < 60000) return;
+    coinPoll = now + 2000;
+    get('https://api.exchange.coinbase.com/products/' + c + '-USD/stats', function (j) { coinQuote(c, j.last, j.open, j.high, j.low); }, function () { coinPoll = Date.now() + 30000; });
+  }
   function pulse(s, up) {
     if (pulses.length > 40) return;
     for (var i = 0; i < ring.length; i++) if (ring[i].s === s) { ring[i].hit = clockMs; pulses.push({ i: i, t: clockMs, up: up, j: Math.random() - 0.5 }); return; }
@@ -316,6 +358,7 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
   function txt(s, x, y, c, a, al) { g.fillStyle = col(c, a); g.textAlign = al || 'left'; g.fillText(s, x, y); }
   function tone(p) { return p === null || Math.abs(p) < 0.005 ? TEXT : p > 0 ? UP : DOWN; }
   function sgn(p, d) { return p === null ? '--' : (p > 0 ? '+' : p < 0 ? '\u2212' : '') + Math.abs(p).toFixed(d === undefined ? 2 : d) + '%'; }
+  function price(v) { return v < 0.01 ? '$' + v.toFixed(7) : money(v, v < 1 ? 4 : v >= 10000 ? 0 : 2); }
   function money(v, d) { return '$' + Math.abs(v).toFixed(d === undefined ? 2 : d).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
   function arc(x, y, r, a, b, c, al, w) { g.beginPath(); g.arc(x, y, r, a, b); g.strokeStyle = col(c, al); g.lineWidth = w; g.stroke(); }
 
@@ -493,7 +536,7 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
       b = late ? (latest ? 'Prices from ' + clock(new Date(latest)) : 'Trying again') : ws && ws.readyState === 1 ? 'Live trades' : 'Updating';
     } else {
       a = market && market.holiday ? 'MARKET HOLIDAY' : 'MARKET CLOSED';
-      b = latest ? 'Prices from ' + dayName(new Date(latest)) : 'Loading prices';
+      b = latest ? 'Stocks from ' + dayName(new Date(latest)) : 'Loading prices';
     }
     font(small ? 13 : 17); txt(a, r, y - (small ? 3 : 4), c, 1, 'right');
     font(small ? 11 : 14); txt(b, r, y + (small ? 13 : 18), TEXT, 0.6, 'right');
@@ -537,17 +580,17 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
       g.strokeStyle = col(GOLD, 0.8); g.lineWidth = 1.5; g.beginPath(); g.moveTo(x + 8, y); g.lineTo(x, y); g.lineTo(x, y + (small ? 44 : 60)); g.lineTo(x + 8, y + (small ? 44 : 60)); g.stroke();
       font(s); txt(F.s, x + 12, y + s * 0.92, GOLD, 1); var sw = g.measureText(F.s).width;
       txt(sgn(p), x + 22 + sw, y + s * 0.92, c, 1); var pw = g.measureText(sgn(p)).width;
-      if (!(cfg.usd && F.n) && sw + pw + 90 < half) { font(small ? 13 : 16); txt(money(q.c), x + 32 + sw + pw, y + s * 0.92, TEXT, 0.85); }
+      if (!(cfg.usd && F.n) && sw + pw + 90 < half) { font(small ? 13 : 16); txt(price(q.c), x + 32 + sw + pw, y + s * 0.92, TEXT, 0.85); }
       // Today's low to high, with the price as the marker.
       var by = y + (small ? 28 : 38), bw = half - 30, k = q.h > q.l ? Math.max(0, Math.min(1, (q.c - q.l) / (q.h - q.l))) : 0.5;
       g.fillStyle = col(LINE, 0.45); g.fillRect(x + 12, by, bw, 2); g.fillStyle = col(c, 0.9); g.fillRect(x + 12, by, bw * k, 2);
       puff(c === TEXT ? UP : c, x + 12 + bw * k, by + 1, 9, 1);
       font(small ? 10 : 12); var worth = cfg.usd && F.n;
-      txt(worth ? 'mine ' + money(F.n * q.c, 0) : 'low ' + money(q.l), x + 12, by + (small ? 13 : 17), worth ? GOLD : TEXT, worth ? 0.9 : 0.6); txt(worth ? 'price ' + money(q.c) : 'high ' + money(q.h), x + 12 + bw, by + (small ? 13 : 17), TEXT, 0.6, 'right');
+      txt(worth ? 'mine ' + money(F.n * q.c, 0) : 'low ' + price(q.l), x + 12, by + (small ? 13 : 17), worth ? GOLD : TEXT, worth ? 0.9 : 0.6); txt(worth ? 'price ' + price(q.c) : 'high ' + price(q.h), x + 12 + bw, by + (small ? 13 : 17), TEXT, 0.6, 'right');
       g.globalAlpha = 1;
     }
     if (m) {
-      var r = x + w; font(small ? 11 : 14); txt('MY STOCKS', r, y + 10, GOLD, 0.9, 'right');
+      var r = x + w; font(small ? 11 : 14); txt('MY HOLDINGS', r, y + 10, GOLD, 0.9, 'right');
       font(s); txt(sgn(m.p), r, y + (small ? 30 : 38), tone(m.p), 1, 'right');
       font(small ? 10 : 13); txt(m.v ? (cfg.usd ? money(m.v, 0) : 'today') : 'average today', r, y + (small ? 43 : 56), TEXT, 0.7, 'right');
     }
@@ -603,8 +646,9 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
     g.fillStyle = col(LINE, 0.1); g.fillRect(-4, L.priceY, W + 8, th - 2);
     g.fillStyle = col(LINE, 0.55); g.fillRect(-4, L.priceY, W + 8, 1); g.fillRect(-4, L.newsY, W + 8, 1);
     var a = INDEX.map(function (i) { return { s: i.n, q: i.s, nop: 1 }; }).concat(ring.map(function (r) { return { s: r.s, q: r.s, mine: r.mine, n: r.n }; }))
+      .concat(COINS.filter(function (c) { return !ring.some(function (r) { return r.s === c; }); }).map(function (c) { return { s: c, q: c }; }))
       .filter(function (i) { return Q[i.q]; }).map(function (i) {
-        var p = pct(i.q), o = [[i.s, i.mine ? GOLD : TEXT, 1]]; if (!i.nop) o.push([money(Q[i.q].c), TEXT, 0.65]);
+        var p = pct(i.q), o = [[i.s, i.mine ? GOLD : TEXT, 1]]; if (!i.nop) o.push([price(Q[i.q].c), TEXT, 0.65]);
         o.push([(p >= 0 ? '\u25B2 ' : '\u25BC ') + Math.abs(p).toFixed(2) + '%', tone(p), 1]); if (cfg.usd && i.n) o.push(['mine ' + money(i.n * Q[i.q].c, 0), GOLD, 0.8]); return o;
       });
     if (fx) FX.forEach(function (f) { var v = fx.v[f.c]; if (v) a.push([[f.c, TEXT, 1], [(f.inv ? '$' : '') + fxText(f), TEXT, 0.65], [(v.p >= 0 ? '\u25B2 ' : '\u25BC ') + Math.abs(v.p).toFixed(2) + '%', tone(v.p), 1]]); });
@@ -629,7 +673,7 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
   function draw(t, dt) {
     if (sample && Math.random() < 0.12) {
       var r = ring[Math.floor(Math.random() * ring.length)], q = Q[r.s], d = (Math.random() - 0.5) * 0.0008;
-      q.c *= 1 + d; q.h = Math.max(q.h, q.c); q.l = Math.min(q.l, q.c); pulse(r.s, d >= 0);
+      if (q && !isCoin(r.s)) { q.c *= 1 + d; q.h = Math.max(q.h, q.c); q.l = Math.min(q.l, q.c); pulse(r.s, d >= 0); }
     }
     g.setTransform(D, 0, 0, D, 0, 0);
     g.fillStyle = '#010507'; g.fillRect(0, 0, W, H);
@@ -670,8 +714,8 @@ body,input,textarea,select,button{font-family:"Avenir Next Condensed","Helvetica
 
   window.addEventListener('resize', function () { setTimeout(build, 120); });
   document.addEventListener('visibilitychange', function () { if (!document.hidden) { awake(); wsAt = 0; } });
-  setup(); build(); dim(); awake(); frame(); poll(); stream();
-  setInterval(poll, 1250); setInterval(stream, 2000); setInterval(dim, 60000);
+  setup(); build(); dim(); awake(); frame(); poll(); stream(); coins();
+  setInterval(poll, 1250); setInterval(stream, 2000); setInterval(coins, 1500); setInterval(dim, 60000);
 })();
 </script>
 </body>

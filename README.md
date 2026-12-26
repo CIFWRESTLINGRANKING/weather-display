@@ -4,4 +4,4 @@ A dark, always-on weather page for an old iPhone. One HTML file, no libraries. W
 
 ## Market display
 
-`market/` is a second always-on page: a stock market visualizer with a news ticker. Prices and news by [Finnhub](https://finnhub.io/), currencies by [Frankfurter](https://frankfurter.dev/). The Finnhub key and any holdings are entered on the phone and stored only there.
+`market/` is a second always-on page: a stock market visualizer with a news ticker. Prices and news by [Finnhub](https://finnhub.io/), crypto by [Coinbase](https://www.coinbase.com/), currencies by [Frankfurter](https://frankfurter.dev/). The Finnhub key and any holdings are entered on the phone and stored only there.
